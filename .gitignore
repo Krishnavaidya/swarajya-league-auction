@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+data/.auth_secret
+
+# Runtime auction state & uploaded images
+data/auction_state.json
+data/auction_state.tmp
+data/uploads/*
+!data/uploads/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

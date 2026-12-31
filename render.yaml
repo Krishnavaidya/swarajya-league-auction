@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: swarajya-league-ssgmce-auction
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/info
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.9"
+      - key: ADMIN_PASSWORD
+        value: swarajya2026
+      - key: AUTH_SECRET
+        generateValue: true
