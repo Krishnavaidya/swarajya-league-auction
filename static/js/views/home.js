@@ -12,14 +12,15 @@ export function renderHomeView(container, store, { toast }) {
     <div class="page-wrap">
       <section class="hero-arena">
         <div>
-          <div style="margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px">
+            <img src="/static/assets/ssgmce-crest.png" alt="SSGMCE" style="height:64px;width:auto;filter:drop-shadow(0 6px 16px rgba(0,0,0,0.5))" />
             <span class="logo-plate">
-              <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:74px" />
+              <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:70px" />
             </span>
           </div>
           <div class="hero-pill">
             <span class="nav-dot-live"></span>
-            ${esc(meta.season || "Season 2026")} &bull; ${esc(meta.venue || "SSGMCE, Shegaon")}
+            ${esc(meta.season || "Season 2027")} &bull; ${sum.total_players || 82} Registered Players &bull; SSGMCE
           </div>
           <h1 class="hero-title" style="font-size:clamp(2.2rem,4.6vw,3.9rem)">
             SWARAJYA LEAGUE
@@ -31,9 +32,9 @@ export function renderHomeView(container, store, { toast }) {
             instant purse deduction, smart max-bid protection, and one-click reports.
           </p>
           <div class="hero-cta">
-            <a href="/live" data-link class="btn btn-primary btn-lg">📺 Open Live Projector</a>
-            <a href="/admin" data-link class="btn btn-electric btn-lg">🎛️ Auctioneer Control Room</a>
-            <a href="/teams" data-link class="btn btn-lg">🛡️ Team Dashboards</a>
+            <a href="/live" data-link class="btn btn-primary btn-lg">📺 Live Projector</a>
+            <a href="/present" data-link class="btn btn-lg">🎞️ Presentation Deck</a>
+            <a href="/admin" data-link class="btn btn-electric btn-lg">🎛️ Admin Room</a>
           </div>
         </div>
         <div class="hero-stats-box">
@@ -91,17 +92,23 @@ export function renderHomeView(container, store, { toast }) {
         </div>
       </section>
 
-      <section class="hub-grid">
+      <section class="hub-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
         <a href="/live" data-link class="hub-card" style="--accent: var(--saffron)">
           <div class="hub-icon">📺</div>
           <h3>Live Projector</h3>
-          <p>Full-screen IPL-style broadcast display with player spotlight, live bid ticker, countdown ring, and confetti SOLD stamp.</p>
+          <p>Full-screen broadcast display with player spotlight, live bid ticker, countdown ring, and confetti SOLD stamp.</p>
           <span class="hub-route">/live &rarr;</span>
+        </a>
+        <a href="/present" data-link class="hub-card" style="--accent: #f43f5e">
+          <div class="hub-icon">🎞️</div>
+          <h3>Presentation Deck</h3>
+          <p>Slide-by-slide auction deck styled after your official PPTX — 82 real player cards, 5 captains, keyboard arrows &amp; live jump.</p>
+          <span class="hub-route">/present &rarr;</span>
         </a>
         <a href="/admin" data-link class="hub-card" style="--accent: var(--electric)">
           <div class="hub-icon">🎛️</div>
           <h3>Admin Control</h3>
-          <p>Password-protected master auctioneer console with random picker, bid increments, SOLD/UNSOLD, undo, import & team branding.</p>
+          <p>Password-protected master console with Previous/Next lots, bid increments, SOLD/UNSOLD, undo, import &amp; team branding.</p>
           <span class="hub-route">/admin &rarr;</span>
         </a>
         <a href="/teams" data-link class="hub-card" style="--accent: var(--gold)">
@@ -113,7 +120,7 @@ export function renderHomeView(container, store, { toast }) {
         <a href="/players" data-link class="hub-card" style="--accent: var(--emerald)">
           <div class="hub-icon">📋</div>
           <h3>Player Pool</h3>
-          <p>Searchable, filterable roster of every player showing status, base & sold price, buying team, re-auction & CSV/PDF export.</p>
+          <p>Searchable, filterable roster of all 82 registered students showing status, prices, buying team, re-auction &amp; PDF/CSV export.</p>
           <span class="hub-route">/players &rarr;</span>
         </a>
       </section>

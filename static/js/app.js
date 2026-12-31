@@ -6,6 +6,7 @@ import { renderAdminView, updateAdminTimerDOM } from "./views/admin.js";
 import { renderHomeView } from "./views/home.js";
 import { flashLiveBid, renderLiveView, updateLiveTimerDOM } from "./views/live.js";
 import { renderPlayersView } from "./views/players.js";
+import { renderPresentView, stepDeck } from "./views/present.js";
 import { renderTeamsView } from "./views/teams.js";
 
 const mainEl = document.getElementById("app-main");
@@ -20,7 +21,7 @@ let currentRoute = location.pathname;
 let lastTickPlayed = null;
 
 function normalizeRoute(path) {
-  if (path === "/live" || path === "/admin" || path === "/teams" || path === "/players") return path;
+  if (path === "/live" || path === "/present" || path === "/admin" || path === "/teams" || path === "/players") return path;
   return "/";
 }
 
@@ -99,11 +100,43 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (currentRoute === "/live" && (e.key === "f" || e.key === "F") && !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) {
-    toggleFullscreen();
-  }
+  const inInput = ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName);
   if (e.key === "Escape" && !modalRoot.hidden) {
     closeModal();
+    return;
+  }
+  if (inInput) return;
+
+  if ((currentRoute === "/live" || currentRoute === "/present") && (e.key === "f" || e.key === "F")) {
+    toggleFullscreen();
+    return;
+  }
+  if (currentRoute === "/present") {
+    if (e.key === "ArrowRight" || e.key === " ") {
+      e.preventDefault();
+      stepDeck(mainEl, store, helpers, 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepDeck(mainEl, store, helpers, -1);
+    }
+    return;
+  }
+  if (store.adminToken && (currentRoute === "/admin" || currentRoute === "/live")) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      store.api("/api/admin/player/prev", { method: "POST" }).catch((err) => toast(err.message, "error"));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      store.api("/api/admin/player/next", { method: "POST" }).catch((err) => toast(err.message, "error"));
+    } else if (currentRoute === "/admin" && (e.key === "r" || e.key === "R")) {
+      store.api("/api/admin/player/random", { method: "POST", body: {} }).catch((err) => toast(err.message, "error"));
+    } else if (currentRoute === "/admin" && (e.key === "u" || e.key === "U")) {
+      store.api("/api/admin/undo", { method: "POST" }).catch((err) => toast(err.message, "error"));
+    } else if (currentRoute === "/admin" && e.key === " ") {
+      e.preventDefault();
+      const running = store.state?.current_auction?.timer?.running;
+      store.api("/api/admin/timer", { method: "POST", body: { action: running ? "pause" : "start" } }).catch(() => {});
+    }
   }
 });
 
@@ -141,6 +174,7 @@ function render() {
   const title = store.state?.meta?.title || "Swarajya League SSGMCE";
   document.title =
     currentRoute === "/live" ? `LIVE — ${title}` :
+    currentRoute === "/present" ? `Presentation Deck — ${title}` :
     currentRoute === "/admin" ? `Admin — ${title}` :
     currentRoute === "/teams" ? `Teams — ${title}` :
     currentRoute === "/players" ? `Players — ${title}` :
@@ -154,6 +188,7 @@ function render() {
   }
 
   if (currentRoute === "/live") renderLiveView(mainEl, store, helpers);
+  else if (currentRoute === "/present") renderPresentView(mainEl, store, helpers);
   else if (currentRoute === "/admin") renderAdminView(mainEl, store, helpers);
   else if (currentRoute === "/teams") renderTeamsView(mainEl, store, helpers);
   else if (currentRoute === "/players") renderPlayersView(mainEl, store, helpers);
@@ -186,14 +221,16 @@ store.onChange((_state, connected) => {
 // Real-time broadcast events (SFX + Confetti + Visual Flash!)
 store.onEvent((ev) => {
   if (!ev) return;
-  if (ev.kind === "SOLD") {
+  if (ev.kind === "SOLD" && !ev.review) {
     audio.playSold();
     fireConfetti(ev.team_color || "#10b981");
     setTimeout(() => fireConfetti(ev.team_color || "#f5b93b"), 450);
     toast(`SOLD! ${ev.player_name} → ${ev.team_name} for ${formatINR(ev.price)}`, "success");
-  } else if (ev.kind === "UNSOLD") {
+  } else if (ev.kind === "UNSOLD" && !ev.review) {
     audio.playUnsold();
     toast(`${ev.player_name} went UNSOLD.`, "info");
+  } else if (ev.kind === "REVIEW") {
+    // Silent review of previous SOLD/UNSOLD player (no confetti/gavel replay)
   } else if (ev.kind === "BID") {
     audio.playBid();
     if (currentRoute === "/live") flashLiveBid(mainEl);

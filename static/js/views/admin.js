@@ -252,7 +252,12 @@ function renderLiveTab(body, store, helpers, increments) {
               <button class="btn btn-danger btn-lg" id="btn-mark-unsold" ${!isBiddingOpen ? "disabled" : ""}>
                 ✕ UNSOLD
               </button>
-              <button class="btn btn-ghost" id="btn-clear-stage">Clear Stage</button>
+              <button class="btn btn-ghost" id="btn-prev-player" title="Go back to previous player (←)">⬅ Previous</button>
+              <button class="btn btn-primary" id="btn-next-player" title="Advance to next upcoming lot (→)">Next Lot ➡</button>
+              <button class="btn btn-ghost btn-sm" id="btn-clear-stage">Clear</button>
+            </div>
+            <div style="margin-top:8px;font-size:0.74rem;color:var(--text-muted)">
+              Shortcuts: <code>←</code> Prev &bull; <code>→</code> Next Lot &bull; <code>R</code> Random &bull; <code>Space</code> Timer &bull; <code>U</code> Undo
             </div>
 
             <!-- Timer Controls -->
@@ -272,7 +277,9 @@ function renderLiveTab(body, store, helpers, increments) {
               <h3 style="margin:0;font-family:var(--font-display);font-size:2rem;text-transform:uppercase;letter-spacing:.04em">Stage is Ready</h3>
               <p style="color:var(--text-soft);margin:8px 0 20px">Pick a random player or select any player from the queue on the right to start live bidding.</p>
               <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
-                <button class="btn btn-primary btn-lg" id="btn-empty-random">🎲 Pick Random Player</button>
+                <button class="btn btn-ghost btn-lg" id="btn-empty-prev">⬅ Previous Player</button>
+                <button class="btn btn-primary btn-lg" id="btn-empty-next">Next Lot ➡</button>
+                <button class="btn btn-electric btn-lg" id="btn-empty-random">🎲 Pick Random</button>
               </div>
             </div>
           `}
@@ -334,15 +341,21 @@ function renderLiveTab(body, store, helpers, increments) {
                 const team = p.team_id ? store.getTeamById(p.team_id) : null;
                 return `
                   <div class="queue-item ${isLive ? "live" : ""}">
-                    <img src="${esc(getPlayerAvatar(p))}" class="player-thumb" style="width:36px;height:36px" alt="" onerror="this.src='${esc(getPlayerAvatar({ ...p, photo_url: '' }))}'" />
+                    <img src="${esc(getPlayerAvatar(p))}" loading="lazy" class="player-thumb" style="width:36px;height:36px" alt="" onerror="this.src='${esc(getPlayerAvatar({ ...p, photo_url: '' }))}'" />
                     <div class="queue-info">
                       <div class="qn">#${p.lot_no} ${esc(p.name)} ${p.is_marquee ? "★" : ""}</div>
                       <div class="qm">${esc(p.role)} &bull; ${esc(p.department_year)} &bull; Base ${formatINR(p.base_price, { compact: true })}</div>
                     </div>
                     ${p.status === "SOLD"
-                      ? `<span class="badge badge-sold" style="font-size:0.66rem">${esc(team?.short_code || "")} ${formatINR(p.sold_price, { compact: true })}</span>`
+                      ? `<div style="display:flex;gap:5px;align-items:center">
+                          <span class="badge badge-sold" style="font-size:0.65rem">${esc(team?.short_code || "")} ${formatINR(p.sold_price, { compact: true })}</span>
+                          <button class="btn btn-sm btn-ghost js-review-live" data-id="${esc(p.id)}" title="Show on /live screen">👁</button>
+                        </div>`
                       : p.status === "UNSOLD"
-                        ? `<button class="btn btn-sm btn-primary js-reauction-live" data-id="${esc(p.id)}">Re-auction</button>`
+                        ? `<div style="display:flex;gap:5px">
+                            <button class="btn btn-sm btn-ghost js-review-live" data-id="${esc(p.id)}" title="Review on /live">👁</button>
+                            <button class="btn btn-sm btn-primary js-reauction-live" data-id="${esc(p.id)}">Re-auction</button>
+                          </div>`
                         : `<button class="btn btn-sm ${isLive ? "btn-ghost" : "btn-primary"} js-select-live" data-id="${esc(p.id)}">${isLive ? "On Stage" : "Queue"}</button>`}
                   </div>
                 `;
@@ -479,6 +492,38 @@ function renderLiveTab(body, store, helpers, increments) {
     }
   });
 
+  const goPrev = async () => {
+    try {
+      const res = await store.api("/api/admin/player/prev", { method: "POST" });
+      toast(`Previous: #${res.player.lot_no} ${res.player.name} (${res.player.status})`, "info");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  };
+  const goNext = async () => {
+    try {
+      const res = await store.api("/api/admin/player/next", { method: "POST" });
+      toast(`Next lot: #${res.player.lot_no} ${res.player.name}`, "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  };
+  body.querySelector("#btn-prev-player")?.addEventListener("click", goPrev);
+  body.querySelector("#btn-empty-prev")?.addEventListener("click", goPrev);
+  body.querySelector("#btn-next-player")?.addEventListener("click", goNext);
+  body.querySelector("#btn-empty-next")?.addEventListener("click", goNext);
+
+  body.querySelectorAll(".js-review-live").forEach((b) => {
+    b.addEventListener("click", async () => {
+      try {
+        await store.api("/api/admin/stage/review", { method: "POST", body: { player_id: b.dataset.id } });
+        toast("Showing player card on /live projector.", "info");
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
+  });
+
   // Timer buttons
   const sendTimer = async (action, seconds) => {
     try {
@@ -601,7 +646,7 @@ function renderPlayersTab(body, store, helpers) {
               <td class="tabular" style="font-family:var(--font-mono)">#${p.lot_no}</td>
               <td>
                 <div class="player-cell">
-                  <img class="player-thumb" src="${esc(getPlayerAvatar(p))}" alt="" onerror="this.src='${esc(getPlayerAvatar({ ...p, photo_url: '' }))}'" />
+                  <img class="player-thumb" loading="lazy" src="${esc(getPlayerAvatar(p))}" alt="" onerror="this.src='${esc(getPlayerAvatar({ ...p, photo_url: '' }))}'" />
                   <div>
                     <div style="font-weight:700">${esc(p.name)} ${p.is_marquee ? `<span class="badge badge-marquee" style="padding:1px 5px;font-size:0.62rem">★</span>` : ""}</div>
                     <div style="font-size:0.74rem;color:var(--text-muted)">${esc(p.stats?.highlight || "")}</div>

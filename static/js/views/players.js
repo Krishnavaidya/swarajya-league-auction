@@ -75,7 +75,7 @@ export function renderPlayersView(container, store, { toast, navigate }) {
           <td class="tabular" style="font-family:var(--font-mono);color:var(--text-muted);font-weight:700">#${esc(p.lot_no)}</td>
           <td>
             <div class="player-cell">
-              <img class="player-thumb" src="${esc(getPlayerAvatar(p))}" alt="${esc(p.name)}" onerror="this.src='${esc(getPlayerAvatar({ ...p, photo_url: '' }))}'" />
+              <img class="player-thumb" loading="lazy" src="${esc(getPlayerAvatar(p))}" alt="${esc(p.name)}" onerror="this.src='${esc(getPlayerAvatar({ ...p, photo_url: '' }))}'" />
               <div>
                 <div style="font-weight:700;display:flex;align-items:center;gap:6px">
                   ${esc(p.name)}
@@ -87,7 +87,7 @@ export function renderPlayersView(container, store, { toast, navigate }) {
           </td>
           <td>${esc(p.department_year)}</td>
           <td><span class="badge ${roleClass(p.role)}">${esc(p.role)}</span></td>
-          <td class="tabular" style="font-size:0.8rem;color:var(--text-soft)">${st.matches || 0}M &bull; ${st.runs || 0}R &bull; ${st.wickets || 0}W</td>
+          <td class="tabular" style="font-size:0.8rem;color:var(--text-soft)">${(st.matches || st.runs || st.wickets) ? `${st.matches || 0}M &bull; ${st.runs || 0}R &bull; ${st.wickets || 0}W` : esc(p.academic_year || p.year || "—")}</td>
           <td class="tabular" style="font-family:var(--font-mono)">${formatINR(p.base_price)}</td>
           <td class="tabular" style="font-family:var(--font-mono);font-weight:700;color:${p.sold_price ? "var(--gold-soft)" : "var(--text-muted)"}">
             ${p.sold_price ? formatINR(p.sold_price) : "—"}

@@ -2376,3 +2376,406 @@ body.live-fullscreen .live-stage {
 ::-webkit-scrollbar-track { background: rgba(4, 8, 20, 0.5); }
 ::-webkit-scrollbar-thumb { background: rgba(148, 175, 224, 0.25); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(245, 185, 59, 0.45); }
+
+/* ==========================================================================
+   PPTX-STYLED PRESENTATION DECK (/present)
+   ========================================================================== */
+
+.ppt-shell {
+  min-height: calc(100vh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 18px 14px;
+  gap: 12px;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+
+body.live-fullscreen .ppt-shell {
+  min-height: 100vh;
+  max-width: 100%;
+  padding: 10px 14px;
+}
+
+.ppt-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ppt-slide {
+  position: relative;
+  width: 100%;
+  max-width: 1360px;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  overflow: hidden;
+  background: radial-gradient(circle at 75% 25%, rgba(127, 29, 29, 0.28), transparent 55%), #0f0707;
+  border: 1.5px solid rgba(245, 185, 59, 0.42);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ppt-bar-top {
+  height: 10px;
+  background: linear-gradient(90deg, #eab308, #f5b93b, #eab308);
+  flex-shrink: 0;
+}
+
+.ppt-bar-bottom {
+  height: 16px;
+  background: linear-gradient(90deg, #7f1d1d, #991b1b, #7f1d1d);
+  flex-shrink: 0;
+}
+
+.ppt-cover-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.ppt-crest-lg {
+  height: clamp(68px, 10vw, 118px);
+  width: auto;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55));
+}
+
+.ppt-presents {
+  font-family: var(--font-body);
+  font-size: clamp(0.85rem, 1.4vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: #f5b93b;
+}
+
+.ppt-logo-hero img {
+  height: clamp(82px, 13vw, 152px);
+}
+
+.ppt-cover-sub {
+  font-size: clamp(0.82rem, 1.3vw, 1.15rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #f5f7ff;
+  margin-top: 6px;
+}
+
+.ppt-handle {
+  font-size: 0.9rem;
+  letter-spacing: 0.28em;
+  color: #fcd34d;
+  opacity: 0.9;
+}
+
+.ppt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid rgba(245, 185, 59, 0.24);
+  background: rgba(8, 3, 3, 0.65);
+}
+
+.ppt-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ppt-crest-sm {
+  height: 46px;
+  width: auto;
+}
+
+.ppt-h-gold {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #f5b93b;
+}
+
+.ppt-h-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f8fafc;
+  margin-top: 2px;
+}
+
+.ppt-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ppt-lot-pill {
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #f5b93b;
+  color: #fcd34d;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: rgba(245, 185, 59, 0.08);
+}
+
+.ppt-player-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 0.78fr 1.22fr;
+  gap: 36px;
+  padding: 24px 36px;
+  align-items: center;
+  min-height: 0;
+}
+
+.ppt-photo-frame {
+  position: relative;
+  height: 100%;
+  max-height: 500px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  border-radius: 18px;
+  border: 2px solid #f5b93b;
+  padding: 8px;
+  background: #140a0a;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.ppt-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  border-radius: 11px;
+  display: block;
+}
+
+.ppt-status-stamp {
+  position: absolute;
+  bottom: 18px;
+  left: 16px;
+  right: 16px;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+}
+
+.ppt-status-stamp.sold { background: rgba(5, 150, 105, 0.94); color: #fff; border: 2px solid #6ee7b7; }
+.ppt-status-stamp.unsold { background: rgba(185, 28, 28, 0.94); color: #fff; border: 2px solid #fca5a5; }
+.ppt-status-stamp.live { background: rgba(234, 88, 12, 0.94); color: #fff; border: 2px solid #fde08d; }
+
+.ppt-details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ppt-role-pill {
+  align-self: flex-start;
+  padding: 8px 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #991b1b, #7f1d1d);
+  border: 1.5px solid #f5b93b;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.ppt-player-name {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(2.1rem, 4.1vw, 3.8rem);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #fff;
+}
+
+.ppt-info-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ppt-info-box {
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(245, 185, 59, 0.3);
+}
+
+.ppt-info-box .k {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #f5b93b;
+  margin-bottom: 6px;
+}
+
+.ppt-info-box .v {
+  font-size: clamp(1.1rem, 1.7vw, 1.55rem);
+  font-weight: 700;
+  color: #fff;
+}
+
+.ppt-base-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 26px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.38), rgba(24, 16, 6, 0.92));
+  border: 1.8px solid #f5b93b;
+}
+
+.ppt-base-box .k {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #fde68a;
+}
+
+.ppt-base-box .v {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+  font-weight: 900;
+  color: #f5b93b;
+  line-height: 1;
+}
+
+.ppt-sold-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tc, #10b981) 24%, rgba(6, 12, 24, 0.9));
+  border: 1.5px solid var(--tc, #10b981);
+}
+
+.ppt-sold-banner img {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.ppt-sold-banner .sk { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: #e2e8f0; }
+.ppt-sold-banner .sv { font-family: var(--font-display); font-size: 1.8rem; font-weight: 900; color: #fde08d; line-height: 1; }
+
+.ppt-captains-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  padding: 20px 28px;
+  align-items: center;
+}
+
+.ppt-capt-card {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--tc, #f5b93b);
+  background: #0a0505;
+  display: flex;
+  flex-direction: column;
+}
+
+.ppt-capt-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+
+.ppt-capt-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.ppt-capt-meta {
+  padding: 10px 12px;
+  border-top: 2px solid var(--tc, #f5b93b);
+}
+
+.ppt-capt-team { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; text-transform: uppercase; line-height: 1; }
+.ppt-capt-name { font-size: 0.76rem; color: #fde08d; font-weight: 600; margin-top: 3px; }
+.ppt-capt-purse { font-family: var(--font-mono); font-size: 0.7rem; color: #cbd5e1; margin-top: 4px; }
+
+.ppt-footer {
+  padding: 7px 20px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f8fafc;
+  background: linear-gradient(90deg, #7f1d1d, #991b1b, #7f1d1d);
+  flex-shrink: 0;
+}
+
+.ppt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(11, 20, 44, 0.9);
+  border: 1px solid var(--border);
+}
+
+.ppt-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ppt-counter {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gold-soft);
+  min-width: 68px;
+  text-align: center;
+}
+
+/* Reveal overlay quick action bar (for admin/presenter right after SOLD!) */
+.reveal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@media (max-width: 960px) {
+  .ppt-slide { aspect-ratio: auto; min-height: 520px; }
+  .ppt-player-grid { grid-template-columns: 1fr; padding: 18px; gap: 18px; text-align: center; }
+  .ppt-role-pill { align-self: center; }
+  .ppt-photo-frame { max-height: 300px; }
+  .ppt-captains-grid { grid-template-columns: repeat(2, 1fr); }
+}

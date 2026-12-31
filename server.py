@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional, Set
 
 import uvicorn
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -409,8 +410,21 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Swarajya League SSGMCE Auction", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
+
+# Cache static image assets aggressively for snappy mobile & projector loading
+@app.middleware("http")
+async def add_cache_headers(request, call_next):
+    resp = await call_next(request)
+    path = request.url.path
+    if path.startswith("/static/assets/"):
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+    elif path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "public, max-age=60"
+    return resp
 
 
 # ---------------------------------------------------------------------------
@@ -561,6 +575,56 @@ async def admin_verify(_token: str = Depends(require_admin)) -> JSONResponse:
 # ---------------------------------------------------------------------------
 
 
+def _record_stage_visit(ca: Dict[str, Any], player_id: str) -> None:
+    order = ca.setdefault("stage_order", [])
+    if not order or order[-1] != player_id:
+        if player_id in order:
+            order.remove(player_id)
+        order.append(player_id)
+    if len(order) > 150:
+        del order[:-150]
+
+
+def _set_review_result(state: Dict[str, Any], player: Dict[str, Any]) -> None:
+    """Display an already SOLD or UNSOLD player on stage cleanly for review (without altering purse)."""
+    ca = state["current_auction"]
+    _pause_timer(state)
+    ca["player_id"] = player["id"]
+    if player.get("status") == "SOLD":
+        team = find_team(state, player["team_id"]) if player.get("team_id") else None
+        ca["current_bid"] = int(player.get("sold_price") or player["base_price"])
+        ca["leading_team_id"] = team["id"] if team else None
+        ca["status"] = "SOLD_REVEAL"
+        ca["last_result"] = {
+            "type": "SOLD",
+            "player_id": player["id"],
+            "player_name": player["name"],
+            "player_role": player["role"],
+            "team_id": team["id"] if team else None,
+            "team_name": team["name"] if team else "Unknown",
+            "team_code": team["short_code"] if team else "",
+            "team_captain": team.get("captain", "") if team else "",
+            "team_color": team["primary_color"] if team else "#10b981",
+            "team_logo": team["logo_url"] if team else "",
+            "price": int(player.get("sold_price") or player["base_price"]),
+            "review": True,
+            "ts": time.time(),
+        }
+    elif player.get("status") == "UNSOLD":
+        ca["current_bid"] = 0
+        ca["leading_team_id"] = None
+        ca["status"] = "UNSOLD_REVEAL"
+        ca["last_result"] = {
+            "type": "UNSOLD",
+            "player_id": player["id"],
+            "player_name": player["name"],
+            "player_role": player["role"],
+            "base_price": player["base_price"],
+            "review": True,
+            "ts": time.time(),
+        }
+
+
 def _put_player_on_stage(state: Dict[str, Any], player: Dict[str, Any], auto_start: bool = False) -> None:
     # Return any previously LIVE (unsold/unfinalized) player back to UPCOMING
     prev_id = state["current_auction"].get("player_id")
@@ -569,8 +633,9 @@ def _put_player_on_stage(state: Dict[str, Any], player: Dict[str, Any], auto_sta
             if p["id"] == prev_id and p.get("status") == "LIVE":
                 p["status"] = "UPCOMING"
 
-    player["status"] = "LIVE"
     ca = state["current_auction"]
+    _record_stage_visit(ca, player["id"])
+    player["status"] = "LIVE"
     ca["player_id"] = player["id"]
     ca["current_bid"] = 0
     ca["leading_team_id"] = None
@@ -617,6 +682,101 @@ async def random_player(body: RandomPlayerReq, _token: str = Depends(require_adm
         save_state(STATE)
         await broadcast_state({"kind": "PLAYER_SELECTED", "player_id": picked["id"], "player_name": picked["name"], "random": True})
         return JSONResponse({"ok": True, "picked": picked, "state": build_public_state(STATE)})
+
+
+@app.post("/api/admin/player/prev")
+async def prev_player(_token: str = Depends(require_admin)) -> JSONResponse:
+    """Jump back to the previous player (by stage history or lot order) to review or re-open."""
+    async with STATE_LOCK:
+        ca = STATE["current_auction"]
+        players = STATE["players"]
+        if not players:
+            raise HTTPException(status_code=400, detail="Player pool is empty.")
+        cur_id = ca.get("player_id")
+        target = None
+
+        # Prefer previous player in stage_order (actual auction history!)
+        order = ca.get("stage_order", [])
+        if cur_id in order:
+            idx = order.index(cur_id)
+            if idx > 0:
+                prev_id = order[idx - 1]
+                target = next((p for p in players if p["id"] == prev_id), None)
+        elif order:
+            target = next((p for p in players if p["id"] == order[-1]), None)
+
+        # Fallback: previous lot_no in sorted player list
+        if target is None:
+            sorted_p = sorted(players, key=lambda p: int(p.get("lot_no") or 0))
+            if cur_id:
+                cur_idx = next((i for i, p in enumerate(sorted_p) if p["id"] == cur_id), 0)
+                target = sorted_p[(cur_idx - 1) % len(sorted_p)]
+            else:
+                target = sorted_p[-1]
+
+        # Return any unfinalized LIVE player back to UPCOMING before switching
+        if cur_id and cur_id != target["id"]:
+            for p in players:
+                if p["id"] == cur_id and p.get("status") == "LIVE":
+                    p["status"] = "UPCOMING"
+
+        if target["status"] in ("SOLD", "UNSOLD"):
+            _set_review_result(STATE, target)
+            add_log(STATE, "STAGE", f"Reviewing previous player: #{target['lot_no']} {target['name']} ({target['status']})", {"player_id": target["id"]})
+            ev = {"kind": "REVIEW", "player_id": target["id"], "status": target["status"]}
+        else:
+            _put_player_on_stage(STATE, target, auto_start=False)
+            add_log(STATE, "STAGE", f"Moved back to #{target['lot_no']} {target['name']}", {"player_id": target["id"]})
+            ev = {"kind": "PLAYER_SELECTED", "player_id": target["id"], "player_name": target["name"]}
+
+        STATE["meta"]["version"] = STATE["meta"].get("version", 1) + 1
+        save_state(STATE)
+        await broadcast_state(ev)
+        return JSONResponse({"ok": True, "player": target, "state": build_public_state(STATE)})
+
+
+@app.post("/api/admin/player/next")
+async def next_player(_token: str = Depends(require_admin)) -> JSONResponse:
+    """Advance cleanly to the next UPCOMING player by lot order (great right after SOLD/UNSOLD)."""
+    async with STATE_LOCK:
+        ca = STATE["current_auction"]
+        sorted_p = sorted(STATE["players"], key=lambda p: int(p.get("lot_no") or 0))
+        upcoming = [p for p in sorted_p if p.get("status") == "UPCOMING"]
+        if not upcoming:
+            raise HTTPException(status_code=400, detail="No upcoming players left! You can re-auction unsold players.")
+
+        cur_id = ca.get("player_id")
+        cur_lot = 0
+        if cur_id:
+            cur_p = next((p for p in sorted_p if p["id"] == cur_id), None)
+            cur_lot = int(cur_p.get("lot_no") or 0) if cur_p else 0
+
+        after_cur = [p for p in upcoming if int(p.get("lot_no") or 0) > cur_lot]
+        target = after_cur[0] if after_cur else upcoming[0]
+
+        push_history(STATE, f"Next lot: #{target['lot_no']} {target['name']}")
+        _put_player_on_stage(STATE, target, auto_start=False)
+        add_log(STATE, "STAGE", f"Next lot on stage: #{target['lot_no']} {target['name']} ({target['role']}) — Base {fmt_rs(target['base_price'])}", {"player_id": target["id"]})
+        STATE["meta"]["version"] = STATE["meta"].get("version", 1) + 1
+        save_state(STATE)
+        await broadcast_state({"kind": "PLAYER_SELECTED", "player_id": target["id"], "player_name": target["name"]})
+        return JSONResponse({"ok": True, "player": target, "state": build_public_state(STATE)})
+
+
+@app.post("/api/admin/stage/review")
+async def review_player(body: SelectPlayerReq, _token: str = Depends(require_admin)) -> JSONResponse:
+    """Show any SOLD or UNSOLD player's broadcast card again on /live without changing purses."""
+    async with STATE_LOCK:
+        player = find_player(STATE, body.player_id)
+        if player["status"] in ("SOLD", "UNSOLD"):
+            _set_review_result(STATE, player)
+            ev = {"kind": "REVIEW", "player_id": player["id"], "status": player["status"]}
+        else:
+            _put_player_on_stage(STATE, player, auto_start=False)
+            ev = {"kind": "PLAYER_SELECTED", "player_id": player["id"], "player_name": player["name"]}
+        save_state(STATE)
+        await broadcast_state(ev)
+        return JSONResponse({"ok": True, "state": build_public_state(STATE)})
 
 
 @app.post("/api/admin/stage/clear")
@@ -1246,6 +1406,7 @@ async def export_sample_csv() -> FileResponse:
 
 @app.get("/", response_class=HTMLResponse)
 @app.get("/live", response_class=HTMLResponse)
+@app.get("/present", response_class=HTMLResponse)
 @app.get("/admin", response_class=HTMLResponse)
 @app.get("/teams", response_class=HTMLResponse)
 @app.get("/players", response_class=HTMLResponse)

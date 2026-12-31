@@ -1,18 +1,22 @@
-"""Default seed data for Swarajya League SSGMCE Player Auction."""
+"""Default seed data for Swarajya Tennis Cricket League 2027 — SSGMCE Player Auction."""
 
 from __future__ import annotations
 
 import copy
+import json
 import time
 import urllib.parse
-import uuid
+from pathlib import Path
 from typing import Any, Dict, List
 
 DEFAULT_PURSE = 110_00_00_000  # ₹110 Crore in integer Rupees
-DEFAULT_MIN_SQUAD = 6
-DEFAULT_MAX_SQUAD = 15
-DEFAULT_RESERVE_PRICE = 20_00_000  # ₹20 Lakh per remaining mandatory slot
+DEFAULT_MIN_SQUAD = 11         # 82 players / 5 teams ≈ 16 players per team
+DEFAULT_MAX_SQUAD = 18
+DEFAULT_RESERVE_PRICE = 20_00_000  # ₹20 Lakh (lowest registered base price)
 DEFAULT_TIMER_SECONDS = 30
+
+BASE_DIR = Path(__file__).resolve().parent
+REGISTERED_PLAYERS_FILE = BASE_DIR / "registered_players_2027.json"
 
 
 def _make_crest_data_url(short_code: str, primary: str, secondary: str, bg: str = "#0a1124") -> str:
@@ -108,88 +112,20 @@ def create_default_teams() -> List[Dict[str, Any]]:
 
 
 def create_default_players() -> List[Dict[str, Any]]:
-    # Tuple format: (name, dept_year, role, base_price_rupees, marquee, matches, runs, wickets, extra_stat)
-    entries = [
-        # Marquee / High Base Price Stars
-        ("Aarav Deshmukh", "CSE - BE", "All-Rounder", 2_00_00_000, True, 42, 1480, 48, "SR 154.2 | Econ 6.8"),
-        ("Rohan Kulkarni", "IT - BE", "Batsman", 2_00_00_000, True, 38, 1720, 4, "SR 162.5 | Avg 49.1"),
-        ("Siddharth Patil", "EXTC - BE", "Bowler", 1_50_00_000, True, 35, 290, 64, "Econ 6.1 | Best 5/14"),
-        ("Pranav Joshi", "MECH - BE", "Wicketkeeper", 1_50_00_000, True, 34, 1295, 0, "SR 148.0 | 32 Dismissals"),
-        ("Vikramaditya Pawar", "CSE - TY", "All-Rounder", 1_50_00_000, True, 29, 980, 39, "SR 145.6 | Econ 7.1"),
-
-        # Batsmen
-        ("Omkar Shinde", "IT - TY", "Batsman", 1_00_00_000, False, 26, 1085, 2, "SR 141.3 | 9 Fifties"),
-        ("Tanmay Gavande", "CSE - SY", "Batsman", 75_00_000, False, 19, 760, 0, "SR 138.8 | HS 94*"),
-        ("Nikhil Wankhade", "MECH - TY", "Batsman", 75_00_000, False, 24, 845, 3, "SR 134.5 | Avg 38.4"),
-        ("Harshal Ingle", "CIVIL - BE", "Batsman", 50_00_000, False, 22, 690, 1, "SR 129.0 | Opener"),
-        ("Sanket More", "ELEC - TY", "Batsman", 50_00_000, False, 20, 620, 0, "SR 136.2 | Finisher"),
-        ("Devansh Rajput", "CSE - FY", "Batsman", 30_00_000, False, 12, 410, 0, "SR 142.0 | U-19 State"),
-        ("Kunal Jadhav", "EXTC - SY", "Batsman", 20_00_000, False, 14, 385, 0, "SR 124.7 | Anchor"),
-
-        # Bowlers
-        ("Tejas Bhosale", "MECH - BE", "Bowler", 1_00_00_000, False, 31, 180, 52, "Econ 6.4 | Express Pace"),
-        ("Shubham Tayade", "CIVIL - TY", "Bowler", 75_00_000, False, 25, 145, 41, "Econ 6.6 | Leg Spinner"),
-        ("Aniket Chavan", "ELEC - BE", "Bowler", 75_00_000, False, 27, 160, 44, "Econ 6.9 | Death Specialist"),
-        ("Ritesh Sawant", "IT - SY", "Bowler", 50_00_000, False, 18, 95, 29, "Econ 7.2 | Left-Arm Fast"),
-        ("Mayur Mahajan", "EXTC - TY", "Bowler", 50_00_000, False, 21, 120, 31, "Econ 6.7 | Off Spinner"),
-        ("Gaurav Rane", "CSE - SY", "Bowler", 30_00_000, False, 15, 78, 22, "Econ 7.4 | Swing Bowler"),
-        ("Piyush Dhage", "MECH - FY", "Bowler", 20_00_000, False, 11, 45, 17, "Econ 7.1 | Yorker Ace"),
-
-        # All-Rounders
-        ("Yashwant Nimbalkar", "IT - BE", "All-Rounder", 1_00_00_000, False, 30, 890, 33, "SR 147.0 | Med-Fast"),
-        ("Aditya Gokhale", "CSE - TY", "All-Rounder", 1_00_00_000, False, 28, 820, 29, "SR 139.4 | Off Spin"),
-        ("Saurabh Kadam", "EXTC - BE", "All-Rounder", 75_00_000, False, 26, 680, 31, "SR 135.8 | Econ 7.0"),
-        ("Akash Kale", "ELEC - SY", "All-Rounder", 50_00_000, False, 18, 495, 21, "SR 132.5 | Hard Hitter"),
-        ("Chinmay Borkar", "CIVIL - TY", "All-Rounder", 50_00_000, False, 21, 510, 24, "SR 128.9 | Seam All-Rnd"),
-        ("Parth Solanki", "IT - FY", "All-Rounder", 30_00_000, False, 13, 320, 14, "SR 140.2 | Dynamic"),
-        ("Rushikesh Shelke", "MECH - SY", "All-Rounder", 20_00_000, False, 14, 305, 16, "SR 126.4 | Utility"),
-
-        # Wicketkeepers
-        ("Vedant Suryavanshi", "CSE - TY", "Wicketkeeper", 1_00_00_000, False, 27, 940, 0, "SR 144.6 | 24 Stumpings"),
-        ("Karan Mane", "IT - TY", "Wicketkeeper", 75_00_000, False, 23, 710, 0, "SR 139.0 | 19 Catches"),
-        ("Darshan Thakur", "EXTC - SY", "Wicketkeeper", 50_00_000, False, 17, 515, 0, "SR 133.4 | Top Order"),
-        ("Abhishek Sonar", "CIVIL - FY", "Wicketkeeper", 30_00_000, False, 12, 340, 0, "SR 137.1 | Safe Hands"),
-    ]
-
-    players: List[Dict[str, Any]] = []
-    for idx, (name, dept_year, role, base_price, marquee, matches, runs, wickets, extra) in enumerate(entries, start=1):
-        # Parse department & year cleanly for filtering
-        parts = [p.strip() for p in dept_year.split("-")]
-        dept = parts[0] if parts else dept_year
-        year = parts[1] if len(parts) > 1 else ""
-        players.append(
-            {
-                "id": f"p-{idx:03d}-{uuid.uuid4().hex[:6]}",
-                "lot_no": idx,
-                "name": name,
-                "photo_url": "",
-                "department_year": dept_year,
-                "department": dept,
-                "year": year,
-                "role": role,
-                "base_price": int(base_price),
-                "is_marquee": marquee,
-                "stats": {
-                    "matches": matches,
-                    "runs": runs,
-                    "wickets": wickets,
-                    "highlight": extra,
-                },
-                "status": "UPCOMING",  # UPCOMING | LIVE | SOLD | UNSOLD
-                "sold_price": None,
-                "team_id": None,
-                "sold_at": None,
-            }
-        )
-    return players
+    """Load the official 82 registered SSGMCE students for Swarajya 2027."""
+    if REGISTERED_PLAYERS_FILE.exists():
+        data = json.loads(REGISTERED_PLAYERS_FILE.read_text(encoding="utf-8"))
+        return copy.deepcopy(data)
+    return []
 
 
 def create_initial_state() -> Dict[str, Any]:
     return {
         "meta": {
             "title": "Swarajya League SSGMCE",
-            "season": "Season 2026",
-            "venue": "SSGMCE Main Auditorium, Shegaon",
+            "season": "Season 2027",
+            "venue": "SSGMCE Cricket Team Presents • Shegaon",
+            "handle": "swarajyaleaguessgmce",
             "updated_at": time.time(),
             "version": 1,
         },
@@ -201,7 +137,7 @@ def create_initial_state() -> Dict[str, Any]:
             "strict_max_bid": True,
             "default_timer_seconds": DEFAULT_TIMER_SECONDS,
             "auto_reset_timer_on_bid": True,
-            "quick_increments": [10_00_000, 25_00_000, 50_00_000, 1_00_00_000, 2_00_00_000, 5_00_00_000],
+            "quick_increments": [10_00_000, 20_00_000, 50_00_000, 1_00_00_000, 2_00_00_000, 5_00_00_000],
         },
         "teams": create_default_teams(),
         "players": create_default_players(),
@@ -210,8 +146,9 @@ def create_initial_state() -> Dict[str, Any]:
             "current_bid": 0,
             "leading_team_id": None,
             "bid_count": 0,
-            "status": "IDLE",  # IDLE | LIVE | PAUSED | SOLD_REVEAL | UNSOLD_REVEAL
-            "last_result": None,  # { type: "SOLD"|"UNSOLD", player_id, player_name, team_id, price, ts }
+            "status": "IDLE",  # IDLE | LIVE | PAUSED | SOLD_REVEAL | UNSOLD_REVEAL | REVIEW_SOLD | REVIEW_UNSOLD
+            "last_result": None,
+            "stage_order": [],  # Ordered list of player_ids shown on stage for Previous navigation
             "timer": {
                 "duration": DEFAULT_TIMER_SECONDS,
                 "remaining": float(DEFAULT_TIMER_SECONDS),
@@ -220,7 +157,7 @@ def create_initial_state() -> Dict[str, Any]:
             },
         },
         "bid_log": [],
-        "history": [],  # Stack of snapshots for Undo
+        "history": [],
     }
 
 

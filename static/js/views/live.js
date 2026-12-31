@@ -3,7 +3,7 @@ import { esc, formatINR, getPlayerAvatar, roleClass } from "../format.js";
 const RING_R = 82;
 const RING_C = 2 * Math.PI * RING_R;
 
-export function renderLiveView(container, store, { toggleFullscreen, isFullscreen, audio, toggleSound }) {
+export function renderLiveView(container, store, { toggleFullscreen, isFullscreen, audio, toggleSound, toast }) {
   const s = store.state;
   if (!s) {
     container.innerHTML = `<div class="live-stage"><div class="idle-billboard"><h1>Loading Live Stage…</h1></div></div>`;
@@ -16,6 +16,7 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
   const player = ca.player_id ? store.getPlayerById(ca.player_id) : null;
   const leadTeam = ca.leading_team_id ? store.getTeamById(ca.leading_team_id) : null;
   const sum = s.summary || {};
+  const isAdmin = Boolean(store.adminToken);
 
   const highestBidText = sum.highest_sale ? `${formatINR(sum.highest_sale.price)} (${esc(sum.highest_sale.name)})` : "—";
   const recentLogs = (s.bid_log || []).filter((l) => ["BID", "SOLD", "UNSOLD", "STAGE"].includes(l.type)).slice(0, 6);
@@ -32,18 +33,25 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
       ? ca.last_result
       : null;
 
+  const hasCricketStats = Boolean(
+    player && ((player.stats?.matches || 0) > 0 || (player.stats?.runs || 0) > 0 || (player.stats?.wickets || 0) > 0)
+  );
+
   container.innerHTML = `
     <div class="live-stage">
       <div class="live-topbar">
-        <div class="live-brand-pill" style="gap:12px">
+        <div class="live-brand-pill" style="gap:11px">
+          <img src="/static/assets/ssgmce-crest.png" alt="SSGMCE" style="height:30px;width:auto" />
           <span class="brand-logo-wrap" style="padding:3px 10px">
-            <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:28px;display:block" />
+            <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:26px;display:block" />
           </span>
           <span class="live-pill-tag"><span class="nav-dot-live"></span> ${ca.status === "LIVE" ? "LIVE AUCTION" : ca.status === "PAUSED" ? "PAUSED" : "BROADCAST"}</span>
         </div>
         <div class="live-floating-controls">
+          ${isAdmin ? `<button class="icon-pill" id="live-prev-btn" title="Previous Player (←)">⬅ Prev</button><button class="icon-pill" id="live-next-btn" title="Next Player (→)">Next ➡</button>` : ""}
+          <a href="/present" data-link class="icon-pill" style="text-decoration:none">🎞️ Deck</a>
           <button class="icon-pill" id="live-sfx-btn">${audio.prefs.enabled ? "🔊 SFX On" : "🔇 SFX Off"}</button>
-          <button class="icon-pill" id="live-fs-btn">${isFullscreen() ? "⤫ Exit Fullscreen" : "⛶ Fullscreen (F)"}</button>
+          <button class="icon-pill" id="live-fs-btn">${isFullscreen() ? "⤫ Exit" : "⛶ Fullscreen (F)"}</button>
           <a href="/admin" data-link class="icon-pill" style="text-decoration:none">🎛️ Admin</a>
         </div>
       </div>
@@ -53,30 +61,34 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
           <!-- Player Spotlight Card -->
           <div class="spotlight-card">
             <div class="spotlight-photo-wrap">
-              <img src="${esc(getPlayerAvatar(player))}" alt="${esc(player.name)}" onerror="this.src='${esc(getPlayerAvatar({ ...player, photo_url: '' }))}'" />
-              <span class="lot-chip">LOT #${esc(player.lot_no)}</span>
+              <img src="${esc(getPlayerAvatar(player))}" alt="${esc(player.name)}" style="object-position:center 18%" onerror="this.src='${esc(getPlayerAvatar({ ...player, photo_url: '' }))}'" />
+              <span class="lot-chip">LOT #${String(player.lot_no || 0).padStart(2, "0")}</span>
               ${player.is_marquee ? `<span class="marquee-chip">★ Marquee</span>` : ""}
             </div>
             <div class="spotlight-info">
               <h2 class="spotlight-name">${esc(player.name)}</h2>
               <div class="spotlight-tags">
-                <span class="badge ${roleClass(player.role)}">${esc(player.role)}</span>
-                <span class="badge badge-upcoming">${esc(player.department_year)}</span>
+                <span class="badge ${roleClass(player.role)}">${esc(player.role_detail || player.role)}</span>
+                <span class="badge badge-upcoming">${esc(player.academic_year || player.year || "")}</span>
               </div>
-              <div class="spotlight-stats">
-                <div class="stat-chip">
-                  <div class="sk">Matches</div>
-                  <div class="sv tabular">${esc(player.stats?.matches ?? 0)}</div>
+              ${hasCricketStats ? `
+                <div class="spotlight-stats">
+                  <div class="stat-chip"><div class="sk">Matches</div><div class="sv tabular">${esc(player.stats?.matches ?? 0)}</div></div>
+                  <div class="stat-chip"><div class="sk">Runs</div><div class="sv tabular">${esc(player.stats?.runs ?? 0)}</div></div>
+                  <div class="stat-chip"><div class="sk">Wickets</div><div class="sv tabular">${esc(player.stats?.wickets ?? 0)}</div></div>
                 </div>
-                <div class="stat-chip">
-                  <div class="sk">Runs</div>
-                  <div class="sv tabular">${esc(player.stats?.runs ?? 0)}</div>
+              ` : `
+                <div class="spotlight-stats" style="grid-template-columns:1fr 1fr">
+                  <div class="stat-chip">
+                    <div class="sk">Academic Year</div>
+                    <div class="sv" style="font-size:1.2rem;font-family:var(--font-body);font-weight:700">${esc(player.academic_year || player.year || "SSGMCE")}</div>
+                  </div>
+                  <div class="stat-chip">
+                    <div class="sk">Class / Branch</div>
+                    <div class="sv" style="font-size:1.2rem;font-family:var(--font-body);font-weight:700">${esc(player.class_branch || player.department || "SSGMCE")}</div>
+                  </div>
                 </div>
-                <div class="stat-chip">
-                  <div class="sk">Wickets</div>
-                  <div class="sv tabular">${esc(player.stats?.wickets ?? 0)}</div>
-                </div>
-              </div>
+              `}
               ${player.stats?.highlight ? `<div class="spotlight-highlight">${esc(player.stats.highlight)}</div>` : ""}
             </div>
           </div>
@@ -143,10 +155,11 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
         </div>
       ` : `
         <div class="idle-billboard">
+          <img src="/static/assets/ssgmce-crest.png" alt="SSGMCE Crest" style="height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.5))" />
           <div class="logo-plate" style="margin-bottom:18px;padding:14px 28px">
             <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:clamp(68px,11vw,118px)" />
           </div>
-          <div class="hero-pill">${esc(meta.season || "Season 2026")} &bull; ${esc(meta.venue || "SSGMCE Auditorium")}</div>
+          <div class="hero-pill">${esc(meta.season || "Season 2027")} &bull; ${esc(meta.venue || "SSGMCE Cricket Team Presents")}</div>
           <h1 style="font-size:clamp(2.2rem,4.6vw,3.9rem)">${esc(meta.title || "Swarajya League SSGMCE")}</h1>
           <p style="font-size:1.15rem;color:var(--text-soft);max-width:650px;margin:8px 0 0">
             Ready for the next player to hit the auction hammer. Watch this screen for live bids, countdown timers, and SOLD celebrations!
@@ -199,7 +212,7 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
         }).join("")}
       </div>
 
-      ${reveal ? renderRevealOverlay(reveal, settings) : ""}
+      ${reveal ? renderRevealOverlay(reveal, isAdmin, s.undo?.count > 0) : ""}
     </div>
   `;
 
@@ -208,9 +221,35 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
     const on = toggleSound();
     e.currentTarget.textContent = on ? "🔊 SFX On" : "🔇 SFX Off";
   });
+
+  const callAdmin = async (url, msg) => {
+    try {
+      await store.api(url, { method: "POST" });
+      if (msg && toast) toast(msg, "info");
+    } catch (err) {
+      if (toast) toast(err.message, "error");
+    }
+  };
+  container.querySelector("#live-prev-btn")?.addEventListener("click", () => callAdmin("/api/admin/player/prev"));
+  container.querySelector("#live-next-btn")?.addEventListener("click", () => callAdmin("/api/admin/player/next"));
+  container.querySelector("#rev-prev")?.addEventListener("click", () => callAdmin("/api/admin/player/prev"));
+  container.querySelector("#rev-next")?.addEventListener("click", () => callAdmin("/api/admin/player/next"));
+  container.querySelector("#rev-undo")?.addEventListener("click", () => callAdmin("/api/admin/undo", "Sale undone — purse refunded!"));
+  container.querySelector("#rev-clear")?.addEventListener("click", () => callAdmin("/api/admin/stage/clear"));
 }
 
-function renderRevealOverlay(r) {
+function renderRevealOverlay(r, isAdmin, canUndo) {
+  const actionsBar = isAdmin
+    ? `
+      <div class="reveal-actions">
+        <button class="btn btn-sm btn-ghost" id="rev-prev">⬅ Previous Player</button>
+        ${canUndo ? `<button class="btn btn-sm btn-danger" id="rev-undo">↩ Undo</button>` : ""}
+        <button class="btn btn-sm btn-primary" id="rev-next">Next Player ➡</button>
+        <button class="btn btn-sm btn-ghost" id="rev-clear">Clear Screen</button>
+      </div>
+    `
+    : "";
+
   if (r.type === "SOLD") {
     return `
       <div class="reveal-overlay">
@@ -223,7 +262,7 @@ function renderRevealOverlay(r) {
           <div class="stamp-badge">SOLD!</div>
           <div class="reveal-player">${esc(r.player_name)}</div>
           <div style="margin-bottom:8px"><span class="badge ${roleClass(r.player_role)}">${esc(r.player_role || "")}</span></div>
-          <div style="font-size:0.85rem;font-weight:800;letter-spacing:0.22em;color:var(--text-muted);text-transform:uppercase;margin-top:8px">SOLD TO</div>
+          <div style="font-size:0.85rem;font-weight:800;letter-spacing:0.22em;color:var(--text-muted);text-transform:uppercase;margin-top:8px">${r.review ? "PREVIOUSLY SOLD TO" : "SOLD TO"}</div>
           <div class="reveal-team-row">
             ${r.team_logo ? `<img src="${esc(r.team_logo)}" alt="${esc(r.team_code)}" style="border-radius:10px" />` : ""}
             <div style="text-align:left">
@@ -232,6 +271,7 @@ function renderRevealOverlay(r) {
             </div>
           </div>
           <div class="reveal-price tabular">${formatINR(r.price)}</div>
+          ${actionsBar}
         </div>
       </div>
     `;
@@ -243,6 +283,7 @@ function renderRevealOverlay(r) {
         <div class="reveal-player">${esc(r.player_name)}</div>
         <div style="margin-bottom:10px"><span class="badge ${roleClass(r.player_role)}">${esc(r.player_role || "")}</span></div>
         <div style="color:var(--text-soft);font-size:1.1rem">Base Price: <strong class="tabular">${formatINR(r.base_price)}</strong> — Available for Re-Auction</div>
+        ${actionsBar}
       </div>
     </div>
   `;
