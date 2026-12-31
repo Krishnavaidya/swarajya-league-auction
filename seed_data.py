@@ -105,8 +105,8 @@ def create_default_teams() -> List[Dict[str, Any]]:
             "logo_url": "/static/assets/captains/ajinkya-surange.jpg",
             "primary_color": "#ff6b1a",
             "secondary_color": "#f5b93b",
-            "purse_total": DEFAULT_PURSE,
-            "purse_remaining": DEFAULT_PURSE,
+            "purse_total": 108_00_00_000,
+            "purse_remaining": 108_00_00_000,
         },
     ]
 

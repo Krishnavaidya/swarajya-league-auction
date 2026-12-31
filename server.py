@@ -491,6 +491,7 @@ class TeamUpdateReq(BaseModel):
     secondary_color: str = "#f5b93b"
     logo_url: str = ""
     captain_photo: str = ""
+    purse_total: Optional[int] = None
 
 
 class SettingsUpdateReq(BaseModel):
@@ -1231,6 +1232,9 @@ async def update_team(team_id: str, body: TeamUpdateReq, _token: str = Depends(r
         team["secondary_color"] = body.secondary_color.strip() or "#f5b93b"
         if body.captain_photo.strip():
             team["captain_photo"] = body.captain_photo.strip()
+        if body.purse_total is not None and int(body.purse_total) >= 1_00_00_000:
+            team["purse_total"] = int(body.purse_total)
+            _recalc_team_purses(STATE)
         logo = body.logo_url.strip()
         if not logo:
             logo = team.get("captain_photo") or make_team_crest(team["short_code"], team["primary_color"], team["secondary_color"])
@@ -1302,10 +1306,11 @@ async def reset_auction(body: ResetReq, _token: str = Depends(require_admin)) ->
             STATE.clear()
             STATE.update(fresh)
         else:
-            starting = int(STATE["settings"].get("starting_purse", DEFAULT_PURSE))
             for t in STATE["teams"]:
-                t["purse_total"] = starting
-                t["purse_remaining"] = starting
+                # Preserve each franchise's individual configured starting purse (e.g., Sindhudurg ₹108 Cr)
+                total = int(t.get("purse_total") or STATE["settings"].get("starting_purse", DEFAULT_PURSE))
+                t["purse_total"] = total
+                t["purse_remaining"] = total
             for p in STATE["players"]:
                 p["status"] = "UPCOMING"
                 p["sold_price"] = None

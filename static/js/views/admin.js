@@ -402,77 +402,127 @@ function renderLiveTab(body, store, helpers, increments) {
 
   body.querySelector("#btn-mark-sold")?.addEventListener("click", () => {
     if (!activePlayer) return;
-    if (leadTeam && ca.current_bid > 0) {
-      // Open fast confirm/override modal so auctioneer can either hit Confirm immediately or override winning team/price
-      openModal(
-        `Confirm Sale — ${activePlayer.name}`,
-        `
-          <form id="sell-confirm-form">
-            <div class="field" style="margin-bottom:12px">
-              <label>Winning Team</label>
-              <select class="select" id="sell-team-id">
-                ${(s.teams || []).map((t) => `<option value="${esc(t.id)}" ${leadTeam.id === t.id ? "selected" : ""}>${esc(t.name)} (Max: ${formatINR(t.max_allowable_bid, { compact: true })})</option>`).join("")}
-              </select>
+    const basePrice = Number(activePlayer.base_price || 20_00_000);
+    const initialPrice = leadTeam && ca.current_bid > 0 ? ca.current_bid : basePrice;
+    const selectedTeamId = leadTeam?.id || s.teams?.[0]?.id;
+    const title = leadTeam && ca.current_bid > 0 ? `Confirm Sale — ${activePlayer.name}` : `Mark SOLD — ${activePlayer.name}`;
+    const addSteps = [10_00_000, 20_00_000, 50_00_000, 1_00_00_000, 2_00_00_000, 5_00_00_000];
+    const presets = [50_00_000, 1_00_00_000, 2_00_00_000, 5_00_00_000, 10_00_00_000, 15_00_00_000].filter((v) => v >= basePrice);
+
+    openModal(
+      title,
+      `
+        <form id="sell-confirm-form">
+          <div class="field" style="margin-bottom:12px">
+            <label>Select Winning Team</label>
+            <select class="select" id="sell-team-id">
+              ${(s.teams || []).map((t) => `
+                <option value="${esc(t.id)}" ${selectedTeamId === t.id ? "selected" : ""}>
+                  ${esc(t.name)} (Left: ${formatINR(t.purse_remaining, { compact: true })} | Max: ${formatINR(t.max_allowable_bid, { compact: true })})
+                </option>
+              `).join("")}
+            </select>
+          </div>
+
+          <div class="field" style="margin-bottom:10px">
+            <label>Final Price (type e.g. "2.5 Cr", "80 L", or tap quick buttons below)</label>
+            <input class="input tabular" id="sell-price-input" value="${formatINR(initialPrice)}" style="font-family:var(--font-mono);font-size:1.15rem;font-weight:700;color:var(--gold-soft)" required />
+          </div>
+
+          <div style="margin-bottom:10px">
+            <div style="font-size:0.68rem;font-weight:800;letter-spacing:.12em;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Quick Add</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button type="button" class="inc-chip active" id="sell-set-base" title="Reset to player's base price">Base (${formatINR(basePrice, { compact: true })})</button>
+              ${addSteps.map((st) => `<button type="button" class="inc-chip js-sell-add" data-add="${st}">+${formatINR(st, { compact: true })}</button>`).join("")}
             </div>
-            <div class="field" style="margin-bottom:16px">
-              <label>Final Price (supports e.g. "12.5 Cr", "80 L", or Rupees)</label>
-              <input class="input" id="sell-price-input" value="${formatINR(ca.current_bid)}" required />
+          </div>
+
+          ${presets.length ? `
+            <div style="margin-bottom:12px">
+              <div style="font-size:0.68rem;font-weight:800;letter-spacing:.12em;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Jump To Price</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                ${presets.map((pr) => `<button type="button" class="btn btn-sm btn-ghost js-sell-set" data-set="${pr}">${formatINR(pr, { compact: true })}</button>`).join("")}
+              </div>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:10px">
-              <button type="button" class="btn btn-ghost" id="sell-cancel">Cancel</button>
-              <button type="submit" class="btn btn-emerald btn-lg">🔨 Confirm SOLD!</button>
-            </div>
-          </form>
-        `
-      );
-      document.querySelector("#sell-cancel")?.addEventListener("click", closeModal);
-      document.querySelector("#sell-confirm-form")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const teamId = document.querySelector("#sell-team-id").value;
-        const price = parsePriceInput(document.querySelector("#sell-price-input").value);
-        try {
-          await store.api("/api/admin/sell", { method: "POST", body: { team_id: teamId, final_price: price } });
-          closeModal();
-        } catch (err) {
-          toast(err.message, "error");
-        }
+          ` : ""}
+
+          <div id="sell-live-preview" style="padding:10px 13px;border-radius:11px;background:rgba(5,10,24,0.72);border:1px solid var(--border);font-size:0.84rem;margin-bottom:16px"></div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px">
+            <button type="button" class="btn btn-ghost" id="sell-cancel">Cancel</button>
+            <button type="submit" class="btn btn-emerald btn-lg" id="sell-submit-btn">🔨 Confirm SOLD!</button>
+          </div>
+        </form>
+      `
+    );
+
+    const priceInput = document.querySelector("#sell-price-input");
+    const teamSel = document.querySelector("#sell-team-id");
+    const previewEl = document.querySelector("#sell-live-preview");
+    const submitBtn = document.querySelector("#sell-submit-btn");
+
+    const updatePreview = () => {
+      const team = store.getTeamById(teamSel.value);
+      const val = parsePriceInput(priceInput.value);
+      if (!team || !previewEl) return;
+      const after = team.purse_remaining - val;
+      const strict = s.settings?.strict_max_bid !== false;
+      let msg = "";
+      let ok = true;
+      if (val < basePrice) {
+        msg = `⚠️ Below base price (${formatINR(basePrice)}).`;
+        ok = false;
+      } else if (team.is_squad_full) {
+        msg = `⚠️ ${esc(team.name)} squad is already FULL.`;
+        ok = false;
+      } else if (val > team.purse_remaining) {
+        msg = `⚠️ Insufficient purse! ${esc(team.name)} only has ${formatINR(team.purse_remaining)} left.`;
+        ok = false;
+      } else if (strict && val > team.max_allowable_bid) {
+        msg = `⚠️ Exceeds Smart Max Bid (${formatINR(team.max_allowable_bid)}) for ${esc(team.name)}.`;
+        ok = false;
+      } else {
+        msg = `✓ <strong>${esc(team.name)}</strong> purse after sale: <strong class="tabular" style="color:var(--emerald)">${formatINR(after)}</strong> &bull; Squad: ${team.squad_count + 1}/${s.settings?.max_squad_size || 18}`;
+      }
+      previewEl.innerHTML = msg;
+      previewEl.style.borderColor = ok ? "rgba(16,185,129,0.45)" : "rgba(239,68,68,0.55)";
+      previewEl.style.color = ok ? "var(--text-soft)" : "#fca5a5";
+      if (submitBtn) submitBtn.disabled = !ok;
+    };
+
+    document.querySelector("#sell-set-base")?.addEventListener("click", () => {
+      priceInput.value = formatINR(basePrice);
+      updatePreview();
+    });
+    document.querySelectorAll(".js-sell-add").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cur = parsePriceInput(priceInput.value) || basePrice;
+        priceInput.value = formatINR(cur + Number(btn.dataset.add));
+        updatePreview();
       });
-    } else {
-      // No bid placed yet — let admin pick team & price directly
-      openModal(
-        `Mark SOLD — ${activePlayer.name}`,
-        `
-          <form id="sell-direct-form">
-            <div class="field" style="margin-bottom:12px">
-              <label>Select Winning Team</label>
-              <select class="select" id="sell-team-id">
-                ${(s.teams || []).map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (Left: ${formatINR(t.purse_remaining, { compact: true })})</option>`).join("")}
-              </select>
-            </div>
-            <div class="field" style="margin-bottom:16px">
-              <label>Final Price</label>
-              <input class="input" id="sell-price-input" value="${formatINR(activePlayer.base_price)}" required />
-            </div>
-            <div style="display:flex;justify-content:flex-end;gap:10px">
-              <button type="button" class="btn btn-ghost" id="sell-cancel">Cancel</button>
-              <button type="submit" class="btn btn-emerald btn-lg">🔨 Confirm SOLD!</button>
-            </div>
-          </form>
-        `
-      );
-      document.querySelector("#sell-cancel")?.addEventListener("click", closeModal);
-      document.querySelector("#sell-direct-form")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const teamId = document.querySelector("#sell-team-id").value;
-        const price = parsePriceInput(document.querySelector("#sell-price-input").value);
-        try {
-          await store.api("/api/admin/sell", { method: "POST", body: { team_id: teamId, final_price: price } });
-          closeModal();
-        } catch (err) {
-          toast(err.message, "error");
-        }
+    });
+    document.querySelectorAll(".js-sell-set").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        priceInput.value = formatINR(Number(btn.dataset.set));
+        updatePreview();
       });
-    }
+    });
+    priceInput?.addEventListener("input", updatePreview);
+    teamSel?.addEventListener("change", updatePreview);
+    updatePreview();
+
+    document.querySelector("#sell-cancel")?.addEventListener("click", closeModal);
+    document.querySelector("#sell-confirm-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const teamId = teamSel.value;
+      const price = parsePriceInput(priceInput.value);
+      try {
+        await store.api("/api/admin/sell", { method: "POST", body: { team_id: teamId, final_price: price } });
+        closeModal();
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
   });
 
   body.querySelector("#btn-mark-unsold")?.addEventListener("click", async () => {
@@ -952,6 +1002,10 @@ function renderTeamsTab(body, store, helpers) {
               <input class="input" name="owner" value="${esc(t.owner || "")}" />
             </div>
           </div>
+          <div class="field" style="margin-bottom:10px">
+            <label>Total Starting Purse (Cr)</label>
+            <input class="input tabular" name="purse_total_cr" type="number" step="0.5" min="1" value="${(Number(t.purse_total || 110_00_00_000) / 1_00_00_000)}" />
+          </div>
           <div class="form-grid-2" style="margin-bottom:10px">
             <div class="field">
               <label>Primary Color</label>
@@ -1000,6 +1054,7 @@ function renderTeamsTab(body, store, helpers) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = form.dataset.id;
+      const purseCr = Number(form.querySelector("[name=purse_total_cr]").value);
       const payload = {
         name: form.querySelector("[name=name]").value,
         short_code: form.querySelector("[name=short_code]").value,
@@ -1008,6 +1063,7 @@ function renderTeamsTab(body, store, helpers) {
         primary_color: form.querySelector("[name=primary_color]").value,
         secondary_color: form.querySelector("[name=secondary_color]").value,
         logo_url: form.querySelector("[name=logo_url]").value,
+        purse_total: purseCr > 0 ? Math.round(purseCr * 1_00_00_000) : null,
       };
       try {
         await store.api(`/api/admin/teams/${id}`, { method: "PUT", body: payload });
