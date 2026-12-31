@@ -61,8 +61,8 @@
     "class_branch": "CSE 4R",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -161,8 +161,8 @@
     "class_branch": "EXTC U1",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -261,8 +261,8 @@
     "class_branch": "4U1",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -311,7 +311,7 @@
     "class_branch": "4R",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -361,7 +361,7 @@
     "class_branch": "Mechanical",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -411,7 +411,7 @@
     "class_branch": "4R",
     "role": "Bowler",
     "role_detail": "Bowler",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -511,7 +511,7 @@
     "class_branch": "ELPO",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 20000000,
+    "base_price": 10000000,
     "is_marquee": true,
     "stats": {
       "matches": 0,
@@ -561,8 +561,8 @@
     "class_branch": "EXTC U1",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -586,7 +586,7 @@
     "class_branch": "CSE 2R1",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -611,8 +611,8 @@
     "class_branch": "ELPO",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 2000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -661,7 +661,7 @@
     "class_branch": "CSE",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -736,7 +736,7 @@
     "class_branch": "Extc u1",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -761,7 +761,7 @@
     "class_branch": "IT 4N",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -786,7 +786,7 @@
     "class_branch": "EXTC 2U2",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -836,7 +836,7 @@
     "class_branch": "3U2 EXTC",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -911,8 +911,8 @@
     "class_branch": "IT 3N",
     "role": "Bowler",
     "role_detail": "Bowler",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 2000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -936,8 +936,8 @@
     "class_branch": "EXTC U2",
     "role": "Wicketkeeper",
     "role_detail": "Batsman + Wicketkeeper",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 2000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -961,8 +961,8 @@
     "class_branch": "ELPO 2S",
     "role": "Bowler",
     "role_detail": "Bowler",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -1036,8 +1036,8 @@
     "class_branch": "4U2",
     "role": "Wicketkeeper",
     "role_detail": "Batsman + Wicketkeeper",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -1061,7 +1061,7 @@
     "class_branch": "Mech 3M",
     "role": "Bowler",
     "role_detail": "Bowler",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1136,8 +1136,8 @@
     "class_branch": "CSE 1R1",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 2000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -1286,7 +1286,7 @@
     "class_branch": "CSE",
     "role": "Bowler",
     "role_detail": "Bowler",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1336,7 +1336,7 @@
     "class_branch": "Mech",
     "role": "Wicketkeeper",
     "role_detail": "Batsman + Wicketkeeper",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1411,7 +1411,7 @@
     "class_branch": "EXTC-1U1",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1461,8 +1461,8 @@
     "class_branch": "EXTC U1",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 2000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -1486,7 +1486,7 @@
     "class_branch": "3N",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1536,7 +1536,7 @@
     "class_branch": "EXTC U2",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1686,7 +1686,7 @@
     "class_branch": "ELPO 3S",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1761,7 +1761,7 @@
     "class_branch": "Applied science and humanities class 1M",
     "role": "Bowler",
     "role_detail": "Bowler",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1811,7 +1811,7 @@
     "class_branch": "4U2",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 2000000,
+    "base_price": 5000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1886,8 +1886,8 @@
     "class_branch": "Mech 2M",
     "role": "All-Rounder",
     "role_detail": "All Rounder",
-    "base_price": 5000000,
-    "is_marquee": false,
+    "base_price": 10000000,
+    "is_marquee": true,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -1911,7 +1911,7 @@
     "class_branch": "ELPO",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 5000000,
+    "base_price": 2000000,
     "is_marquee": false,
     "stats": {
       "matches": 0,
@@ -1961,8 +1961,8 @@
     "class_branch": "EXTC U1",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 10000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
@@ -2036,8 +2036,8 @@
     "class_branch": "EXTC U2",
     "role": "Batsman",
     "role_detail": "Batsman",
-    "base_price": 20000000,
-    "is_marquee": true,
+    "base_price": 5000000,
+    "is_marquee": false,
     "stats": {
       "matches": 0,
       "runs": 0,
