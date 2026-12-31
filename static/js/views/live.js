@@ -35,8 +35,10 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
   container.innerHTML = `
     <div class="live-stage">
       <div class="live-topbar">
-        <div class="live-brand-pill">
-          <span class="t">${esc(meta.title || "Swarajya League SSGMCE")}</span>
+        <div class="live-brand-pill" style="gap:12px">
+          <span class="brand-logo-wrap" style="padding:3px 10px">
+            <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:28px;display:block" />
+          </span>
           <span class="live-pill-tag"><span class="nav-dot-live"></span> ${ca.status === "LIVE" ? "LIVE AUCTION" : ca.status === "PAUSED" ? "PAUSED" : "BROADCAST"}</span>
         </div>
         <div class="live-floating-controls">
@@ -98,7 +100,7 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
                     <div>
                       <div class="lt-k">Leading Bidder</div>
                       <div class="lt-name" style="color:${esc(leadTeam.primary_color)}">${esc(leadTeam.name)}</div>
-                      <div class="lt-sub tabular">Remaining: ${formatINR(leadTeam.purse_remaining)} &bull; Squad: ${leadTeam.squad_count}/${settings.max_squad_size || 15}</div>
+                      <div class="lt-sub tabular">${leadTeam.captain ? `Capt: ${esc(leadTeam.captain)} &bull; ` : ""}Remaining: ${formatINR(leadTeam.purse_remaining)} &bull; Squad: ${leadTeam.squad_count}/${settings.max_squad_size || 15}</div>
                     </div>
                   </div>
                 ` : `
@@ -141,8 +143,11 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
         </div>
       ` : `
         <div class="idle-billboard">
+          <div class="logo-plate" style="margin-bottom:18px;padding:14px 28px">
+            <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:clamp(68px,11vw,118px)" />
+          </div>
           <div class="hero-pill">${esc(meta.season || "Season 2026")} &bull; ${esc(meta.venue || "SSGMCE Auditorium")}</div>
-          <h1>${esc(meta.title || "Swarajya League SSGMCE")}</h1>
+          <h1 style="font-size:clamp(2.2rem,4.6vw,3.9rem)">${esc(meta.title || "Swarajya League SSGMCE")}</h1>
           <p style="font-size:1.15rem;color:var(--text-soft);max-width:650px;margin:8px 0 0">
             Ready for the next player to hit the auction hammer. Watch this screen for live bids, countdown timers, and SOLD celebrations!
           </p>
@@ -210,13 +215,21 @@ function renderRevealOverlay(r) {
     return `
       <div class="reveal-overlay">
         <div class="reveal-card" style="--rc:${esc(r.team_color || '#10b981')}">
+          <div style="margin-bottom:14px">
+            <span class="logo-plate" style="padding:5px 14px;border-radius:12px">
+              <img src="/static/assets/swarajya-logo.png" alt="Swarajya" style="height:32px" />
+            </span>
+          </div>
           <div class="stamp-badge">SOLD!</div>
           <div class="reveal-player">${esc(r.player_name)}</div>
           <div style="margin-bottom:8px"><span class="badge ${roleClass(r.player_role)}">${esc(r.player_role || "")}</span></div>
           <div style="font-size:0.85rem;font-weight:800;letter-spacing:0.22em;color:var(--text-muted);text-transform:uppercase;margin-top:8px">SOLD TO</div>
           <div class="reveal-team-row">
-            ${r.team_logo ? `<img src="${esc(r.team_logo)}" alt="${esc(r.team_code)}" />` : ""}
-            <span style="color:${esc(r.team_color || '#f5b93b')}">${esc(r.team_name)}</span>
+            ${r.team_logo ? `<img src="${esc(r.team_logo)}" alt="${esc(r.team_code)}" style="border-radius:10px" />` : ""}
+            <div style="text-align:left">
+              <div style="font-family:var(--font-display);font-size:1.85rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;line-height:1;color:${esc(r.team_color || '#f5b93b')}">${esc(r.team_name)}</div>
+              ${r.team_captain ? `<div style="font-size:0.78rem;color:var(--text-soft);font-weight:600">Capt: ${esc(r.team_captain)}</div>` : ""}
+            </div>
           </div>
           <div class="reveal-price tabular">${formatINR(r.price)}</div>
         </div>

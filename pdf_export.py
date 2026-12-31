@@ -247,8 +247,10 @@ def generate_auction_pdf(state: Dict[str, Any]) -> bytes:
         pdf.rect(MARGIN, pdf.y - 21, table_w, 21, fill=row_bg, stroke=border, lw=0.4)
         swatch = _hex_to_rgb(team.get("primary_color", "#ff6b1a"))
         pdf.rect(MARGIN, pdf.y - 21, 4, 21, fill=swatch)
+        capt = team.get("captain") or ""
+        label_name = f"{team['name']} ({team['short_code']})" + (f" - {capt}" if capt else "")
         vals = [
-            (f"{team['name']} ({team['short_code']})", "left"),
+            (label_name, "left"),
             (f"{len(squad)}/{settings.get('max_squad_size', 15)}", "center"),
             (fmt_rs(team["purse_total"]), "right"),
             (fmt_rs(spent), "right"),
@@ -258,7 +260,7 @@ def generate_auction_pdf(state: Dict[str, Any]) -> bytes:
         cx = MARGIN
         for (val, align), (_, w, _) in zip(vals, cols):
             tx = cx + 9 if align == "left" else (cx + w / 2 if align == "center" else cx + w - 6)
-            pdf.text(tx, pdf.y - 14, val, size=8.4, font="F2" if align in ("left", "right") and val == vals[4][0] else "F1", color=ink, align=align, max_chars=28)
+            pdf.text(tx, pdf.y - 14, val, size=7.9 if align == "left" else 8.4, font="F2" if align in ("left", "right") and val == vals[4][0] else "F1", color=ink, align=align, max_chars=36 if align == "left" else 28)
             cx += w
         pdf.y -= 21
 
@@ -279,7 +281,8 @@ def generate_auction_pdf(state: Dict[str, Any]) -> bytes:
         tcolor = _hex_to_rgb(team.get("primary_color", "#ff6b1a"))
         pdf.rect(MARGIN, pdf.y - 24, table_w, 24, fill=navy)
         pdf.rect(MARGIN, pdf.y - 24, 6, 24, fill=tcolor)
-        pdf.text(MARGIN + 12, pdf.y - 15, f"{team['name'].upper()}  [{team['short_code']}]", size=9.8, font="F2", color=(1, 1, 1))
+        capt_tag = f"  |  Capt: {team['captain']}" if team.get("captain") else ""
+        pdf.text(MARGIN + 12, pdf.y - 15, f"{team['name'].upper()}  [{team['short_code']}]{capt_tag}", size=9.2, font="F2", color=(1, 1, 1), max_chars=52)
         spent = int(team["purse_total"]) - int(team["purse_remaining"])
         pdf.text(
             PAGE_W - MARGIN - 8,

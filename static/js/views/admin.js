@@ -105,7 +105,11 @@ function renderLogin(container, store, helpers) {
   container.innerHTML = `
     <div class="login-screen">
       <form class="login-card" id="admin-login-form">
-        <div style="font-size:2.4rem;margin-bottom:8px">🔐</div>
+        <div style="margin-bottom:16px">
+          <span class="logo-plate" style="padding:8px 18px;border-radius:14px">
+            <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:50px" />
+          </span>
+        </div>
         <h2 style="margin:0;font-family:var(--font-display);font-size:2.2rem;letter-spacing:.04em;text-transform:uppercase">Admin Control Room</h2>
         <p style="color:var(--text-soft);font-size:0.9rem;margin:8px 0 22px">
           Enter the Auctioneer Master Password to manage bidding, teams, players, and live stage sync.
@@ -893,9 +897,15 @@ function renderTeamsTab(body, store, helpers) {
               <input class="input" name="short_code" maxlength="6" value="${esc(t.short_code)}" required />
             </div>
           </div>
-          <div class="field" style="margin-bottom:10px">
-            <label>Owner / Tagline</label>
-            <input class="input" name="owner" value="${esc(t.owner || "")}" />
+          <div class="form-grid-2" style="margin-bottom:10px">
+            <div class="field">
+              <label>Captain Name</label>
+              <input class="input" name="captain" value="${esc(t.captain || "")}" />
+            </div>
+            <div class="field">
+              <label>Owner / Tagline</label>
+              <input class="input" name="owner" value="${esc(t.owner || "")}" />
+            </div>
           </div>
           <div class="form-grid-2" style="margin-bottom:10px">
             <div class="field">
@@ -948,6 +958,7 @@ function renderTeamsTab(body, store, helpers) {
       const payload = {
         name: form.querySelector("[name=name]").value,
         short_code: form.querySelector("[name=short_code]").value,
+        captain: form.querySelector("[name=captain]").value,
         owner: form.querySelector("[name=owner]").value,
         primary_color: form.querySelector("[name=primary_color]").value,
         secondary_color: form.querySelector("[name=secondary_color]").value,

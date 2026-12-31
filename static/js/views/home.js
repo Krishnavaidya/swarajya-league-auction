@@ -12,11 +12,16 @@ export function renderHomeView(container, store, { toast }) {
     <div class="page-wrap">
       <section class="hero-arena">
         <div>
+          <div style="margin-bottom:16px">
+            <span class="logo-plate">
+              <img src="/static/assets/swarajya-logo.png" alt="Swarajya Tennis Cricket League" style="height:74px" />
+            </span>
+          </div>
           <div class="hero-pill">
             <span class="nav-dot-live"></span>
             ${esc(meta.season || "Season 2026")} &bull; ${esc(meta.venue || "SSGMCE, Shegaon")}
           </div>
-          <h1 class="hero-title">
+          <h1 class="hero-title" style="font-size:clamp(2.2rem,4.6vw,3.9rem)">
             SWARAJYA LEAGUE
             <span>SSGMCE AUCTION</span>
           </h1>
@@ -59,6 +64,30 @@ export function renderHomeView(container, store, { toast }) {
               </div>
             </div>
           ` : ""}
+        </div>
+      </section>
+
+      <section style="margin-bottom:10px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0;font-family:var(--font-display);font-size:1.75rem;letter-spacing:.04em;text-transform:uppercase">
+            The 5 Franchises &amp; Captains
+          </h2>
+          <a href="/teams" data-link style="color:var(--gold-soft);font-size:0.86rem;font-weight:700;text-decoration:none">View Full Squads &rarr;</a>
+        </div>
+        <div class="captain-showcase">
+          ${(s?.teams || []).map((t) => `
+            <a href="/teams" data-link class="capt-card" style="--tc:${esc(t.primary_color)}">
+              <div class="capt-card-img">
+                <img src="${esc(t.captain_photo || t.logo_url)}" alt="${esc(t.captain || t.name)}" />
+                <span class="capt-card-code">${esc(t.short_code)}</span>
+              </div>
+              <div class="capt-card-info">
+                <div class="capt-card-team">${esc(t.name)}</div>
+                <div class="capt-card-name">Capt: ${esc(t.captain || t.owner || "")}</div>
+                <div class="capt-card-purse tabular">Purse: ${formatINR(t.purse_remaining, { compact: true })} &bull; ${t.squad_count} players</div>
+              </div>
+            </a>
+          `).join("")}
         </div>
       </section>
 

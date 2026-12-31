@@ -38,63 +38,73 @@ def _make_crest_data_url(short_code: str, primary: str, secondary: str, bg: str 
 
 
 def create_default_teams() -> List[Dict[str, Any]]:
-    raw = [
+    return [
         {
             "id": "team-1",
-            "name": "Maratha Mavericks",
-            "short_code": "MMV",
-            "owner": "SSGMCE Saffron XI",
-            "primary_color": "#ff6b1a",
+            "name": "Shivneri Strikers",
+            "short_code": "SS",
+            "captain": "Krishna Vaidya",
+            "owner": "Capt: Krishna Vaidya",
+            "captain_photo": "/static/assets/captains/krishna-vaidya.jpg",
+            "logo_url": "/static/assets/captains/krishna-vaidya.jpg",
+            "primary_color": "#dc2626",
             "secondary_color": "#f5b93b",
             "purse_total": DEFAULT_PURSE,
             "purse_remaining": DEFAULT_PURSE,
         },
         {
             "id": "team-2",
-            "name": "Sahyadri Strikers",
-            "short_code": "SSK",
-            "owner": "Shegaon Thunder Group",
-            "primary_color": "#06b6d4",
-            "secondary_color": "#3b82f6",
+            "name": "Bhawani Blasters",
+            "short_code": "BB",
+            "captain": "Nayan Bhajbhuje",
+            "owner": "Capt: Nayan Bhajbhuje",
+            "captain_photo": "/static/assets/captains/nayan-bhajbhuje.jpg",
+            "logo_url": "/static/assets/captains/nayan-bhajbhuje.jpg",
+            "primary_color": "#16a34a",
+            "secondary_color": "#eab308",
             "purse_total": DEFAULT_PURSE,
             "purse_remaining": DEFAULT_PURSE,
         },
         {
             "id": "team-3",
-            "name": "Deccan Royals",
-            "short_code": "DCR",
-            "owner": "Royal Engineering Club",
-            "primary_color": "#eab308",
-            "secondary_color": "#a855f7",
+            "name": "Sahyadri Warriors",
+            "short_code": "SW",
+            "captain": "Abhishek Kanherkar",
+            "owner": "Capt: Abhishek Kanherkar",
+            "captain_photo": "/static/assets/captains/abhishek-kanherkar.jpg",
+            "logo_url": "/static/assets/captains/abhishek-kanherkar.jpg",
+            "primary_color": "#2563eb",
+            "secondary_color": "#f5b93b",
             "purse_total": DEFAULT_PURSE,
             "purse_remaining": DEFAULT_PURSE,
         },
         {
             "id": "team-4",
-            "name": "Vidarbha Vipers",
-            "short_code": "VV",
-            "owner": "Buldhana Sports Collective",
-            "primary_color": "#10b981",
-            "secondary_color": "#84cc16",
+            "name": "Raigad Royals",
+            "short_code": "RR",
+            "captain": "Pratik Vyawhare",
+            "owner": "Capt: Pratik Vyawhare",
+            "captain_photo": "/static/assets/captains/pratik-vyawhare.jpg",
+            "logo_url": "/static/assets/captains/pratik-vyawhare.jpg",
+            "primary_color": "#e11d74",
+            "secondary_color": "#22d3ee",
             "purse_total": DEFAULT_PURSE,
             "purse_remaining": DEFAULT_PURSE,
         },
         {
             "id": "team-5",
-            "name": "Kokan Hurricanes",
-            "short_code": "KH",
-            "owner": "Coastal Wave Franchise",
-            "primary_color": "#f43f5e",
-            "secondary_color": "#fb923c",
+            "name": "Sindhudurg",
+            "short_code": "SDG",
+            "captain": "Ajinkya Surange",
+            "owner": "Capt: Ajinkya Surange",
+            "captain_photo": "/static/assets/captains/ajinkya-surange.jpg",
+            "logo_url": "/static/assets/captains/ajinkya-surange.jpg",
+            "primary_color": "#ff6b1a",
+            "secondary_color": "#f5b93b",
             "purse_total": DEFAULT_PURSE,
             "purse_remaining": DEFAULT_PURSE,
         },
     ]
-    for team in raw:
-        team["logo_url"] = _make_crest_data_url(
-            team["short_code"], team["primary_color"], team["secondary_color"]
-        )
-    return raw
 
 
 def create_default_players() -> List[Dict[str, Any]]:

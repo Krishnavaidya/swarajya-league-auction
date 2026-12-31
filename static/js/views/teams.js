@@ -69,13 +69,16 @@ export function renderTeamsView(container, store) {
 
           return `
             <article class="team-card" style="--tc:${esc(t.primary_color)}">
-              <div class="team-card-head">
-                <img src="${esc(t.logo_url)}" alt="${esc(t.name)}" />
-                <div style="min-width:0">
-                  <h2 class="team-card-title">${esc(t.name)}</h2>
-                  <div class="team-card-owner">${esc(t.owner || "Swarajya League Franchise")}</div>
+              <div class="team-poster-banner">
+                <img src="${esc(t.captain_photo || t.logo_url)}" alt="${esc(t.captain || t.name)}" />
+                <div class="team-poster-scrim">
+                  <div class="team-poster-top">
+                    <span class="team-poster-capt-pill">★ Capt: ${esc(t.captain || t.owner || "")}</span>
+                    <span class="team-code-pill">${esc(t.short_code)}</span>
+                  </div>
+                  <h2 class="team-card-title" style="font-size:2rem;text-shadow:0 4px 16px rgba(0,0,0,0.8)">${esc(t.name)}</h2>
+                  <div class="team-card-owner" style="color:var(--gold-soft);font-weight:600">${esc(t.owner || `Capt: ${t.captain || ""}`)}</div>
                 </div>
-                <span class="team-code-pill">${esc(t.short_code)}</span>
               </div>
 
               <div class="team-card-body">

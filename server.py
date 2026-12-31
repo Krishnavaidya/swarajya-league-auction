@@ -471,10 +471,12 @@ class PlayerUpsertReq(BaseModel):
 class TeamUpdateReq(BaseModel):
     name: str = Field(..., min_length=1, max_length=80)
     short_code: str = Field(..., min_length=1, max_length=6)
+    captain: str = ""
     owner: str = ""
     primary_color: str = "#ff6b1a"
     secondary_color: str = "#f5b93b"
     logo_url: str = ""
+    captain_photo: str = ""
 
 
 class SettingsUpdateReq(BaseModel):
@@ -813,6 +815,7 @@ async def sell_player(body: SellReq, _token: str = Depends(require_admin)) -> JS
             "team_id": team["id"],
             "team_name": team["name"],
             "team_code": team["short_code"],
+            "team_captain": team.get("captain", ""),
             "team_color": team["primary_color"],
             "team_logo": team["logo_url"],
             "price": final_price,
@@ -1061,12 +1064,16 @@ async def update_team(team_id: str, body: TeamUpdateReq, _token: str = Depends(r
         team = find_team(STATE, team_id)
         team["name"] = body.name.strip()
         team["short_code"] = body.short_code.strip().upper()[:6]
-        team["owner"] = body.owner.strip()
+        if body.captain or body.owner:
+            team["captain"] = body.captain.strip() or team.get("captain", "")
+            team["owner"] = body.owner.strip() or (f"Capt: {team['captain']}" if team["captain"] else "")
         team["primary_color"] = body.primary_color.strip() or "#ff6b1a"
         team["secondary_color"] = body.secondary_color.strip() or "#f5b93b"
+        if body.captain_photo.strip():
+            team["captain_photo"] = body.captain_photo.strip()
         logo = body.logo_url.strip()
         if not logo:
-            logo = make_team_crest(team["short_code"], team["primary_color"], team["secondary_color"])
+            logo = team.get("captain_photo") or make_team_crest(team["short_code"], team["primary_color"], team["secondary_color"])
         team["logo_url"] = logo
         add_log(STATE, "TEAM", f"Updated team branding: {team['name']} ({team['short_code']})")
         save_state(STATE)
