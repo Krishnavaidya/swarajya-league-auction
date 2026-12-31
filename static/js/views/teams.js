@@ -1,11 +1,22 @@
 import { esc, formatExactINR, formatINR, roleClass } from "../format.js";
+import { renderTeamsBoardOverlay } from "./live.js";
 
 const ROLES = ["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"];
+let wallMode = false;
 
 export function renderTeamsView(container, store) {
   const s = store.state;
   if (!s) {
     container.innerHTML = `<div class="page-wrap"><div class="card" style="padding:36px;text-align:center">Loading team dashboards…</div></div>`;
+    return;
+  }
+
+  if (wallMode) {
+    container.innerHTML = `<div class="teams-wall-mode">${renderTeamsBoardOverlay(store, { showHeaderActions: true })}</div>`;
+    container.querySelector("#tw-close")?.addEventListener("click", () => {
+      wallMode = false;
+      renderTeamsView(container, store);
+    });
     return;
   }
 
@@ -31,6 +42,7 @@ export function renderTeamsView(container, store) {
           </p>
         </div>
         <div class="header-actions">
+          <button class="btn btn-sm btn-electric" id="btn-teams-wall">⛶ One-Screen Board</button>
           <a href="/api/export/csv" class="btn btn-sm btn-ghost">📊 Export CSV</a>
           <a href="/api/export/pdf" class="btn btn-sm btn-primary">📄 Export PDF</a>
         </div>
@@ -169,4 +181,9 @@ export function renderTeamsView(container, store) {
       </div>
     </div>
   `;
+
+  container.querySelector("#btn-teams-wall")?.addEventListener("click", () => {
+    wallMode = true;
+    renderTeamsView(container, store);
+  });
 }

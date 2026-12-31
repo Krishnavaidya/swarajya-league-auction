@@ -2,8 +2,146 @@ import { esc, formatINR, getPlayerAvatar, roleClass } from "../format.js";
 
 const RING_R = 82;
 const RING_C = 2 * Math.PI * RING_R;
+const SOLD_CELEBRATION_MS = 4500;
 
-export function renderLiveView(container, store, { toggleFullscreen, isFullscreen, audio, toggleSound, toast }) {
+// Client-side presentation phase for SOLD celebration -> One-Screen 5-Team Board
+let lastRevealKey = "";
+let showTeamsBoard = false;
+let manualTeamsBoard = false;
+let autoBoardTimer = null;
+
+function clearAutoBoardTimer() {
+  if (autoBoardTimer) {
+    clearTimeout(autoBoardTimer);
+    autoBoardTimer = null;
+  }
+}
+
+export function renderTeamsBoardOverlay(store, opts = {}) {
+  const s = store.state;
+  const settings = s?.settings || {};
+  const minSq = settings.min_squad_size || 11;
+  const maxSq = settings.max_squad_size || 18;
+  const players = s?.players || [];
+  const teams = s?.teams || [];
+  const highlight = opts.highlight || null;
+  const isAdmin = Boolean(opts.isAdmin);
+  const canUndo = Boolean(opts.canUndo);
+  const showHeaderActions = opts.showHeaderActions !== false;
+  const totalSpent = teams.reduce((a, t) => a + Number(t.purse_spent || 0), 0);
+
+  const roleShort = (r) =>
+    r === "Batsman" ? "BAT" : r === "Bowler" ? "BWL" : r === "Wicketkeeper" ? "WK" : "AR";
+
+  return `
+    <div class="teams-wall-overlay">
+      <div class="teams-wall-head">
+        <div class="tw-brand">
+          <img src="/static/assets/ssgmce-crest.png" alt="SSGMCE" style="height:30px;width:auto" />
+          <span class="brand-logo-wrap" style="padding:3px 9px">
+            <img src="/static/assets/swarajya-logo.png" alt="Swarajya" style="height:24px;display:block" />
+          </span>
+          <span style="font-family:var(--font-display);font-size:1.3rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--gold-soft)">
+            All 5 Teams Summary
+          </span>
+          <span class="badge badge-upcoming tabular">Sold: ${s?.summary?.sold_count || 0}/${s?.summary?.total_players || 0} &bull; Spent: ${formatINR(totalSpent, { compact: true })}</span>
+          ${highlight?.type === "SOLD" ? `
+            <span class="tw-sold-pill" style="--tc:${esc(highlight.team_color || '#10b981')}">
+              ✓ ${esc(highlight.player_name)} → ${esc(highlight.team_code)} (${formatINR(highlight.price, { compact: true })})
+            </span>
+          ` : ""}
+        </div>
+
+        ${showHeaderActions ? `
+          <div class="tw-actions">
+            ${highlight ? `<button class="btn btn-sm btn-ghost" id="tw-show-sold">🏆 Sold Card</button>` : ""}
+            ${isAdmin ? `
+              <button class="btn btn-sm btn-ghost" id="tw-prev">⬅ Prev</button>
+              ${canUndo ? `<button class="btn btn-sm btn-danger" id="tw-undo">↩ Undo</button>` : ""}
+              <button class="btn btn-sm btn-primary" id="tw-next">Next Lot ➡</button>
+            ` : ""}
+            <button class="btn btn-sm btn-ghost" id="tw-close">✕ Close</button>
+          </div>
+        ` : ""}
+      </div>
+
+      <div class="teams-wall-grid">
+        ${teams.map((t) => {
+          const isWinner = highlight?.type === "SOLD" && highlight.team_id === t.id;
+          const pctSpent = t.purse_total > 0 ? Math.min(100, (t.purse_spent / t.purse_total) * 100) : 0;
+          const squad = players
+            .filter((p) => p.status === "SOLD" && p.team_id === t.id)
+            .sort((a, b) => (b.sold_at || 0) - (a.sold_at || 0));
+
+          return `
+            <section class="tw-col ${isWinner ? "winner" : ""}" style="--tc:${esc(t.primary_color)}">
+              <div class="tw-col-head">
+                <img src="${esc(t.captain_photo || t.logo_url)}" alt="${esc(t.captain || t.name)}" />
+                <div style="min-width:0;flex:1">
+                  <div class="tw-team-name">${esc(t.name)}</div>
+                  <div class="tw-team-capt">Capt: ${esc(t.captain || t.owner || "")}</div>
+                </div>
+                ${isWinner ? `<span class="tw-new-tag">JUST BOUGHT</span>` : ""}
+              </div>
+
+              <div class="tw-metrics">
+                <div class="tw-purse-row">
+                  <div>
+                    <div class="tw-lbl">Remaining Purse</div>
+                    <div class="tw-purse-big tabular">${formatINR(t.purse_remaining, { compact: true })}</div>
+                  </div>
+                  <div>
+                    <div class="tw-lbl" style="text-align:right">Spent</div>
+                    <div class="tw-spent-sm tabular">${formatINR(t.purse_spent, { compact: true })}</div>
+                  </div>
+                </div>
+
+                <div class="progress-track" style="height:6px">
+                  <div class="progress-fill" style="width:${pctSpent.toFixed(1)}%"></div>
+                </div>
+
+                <div class="tw-stat-strip">
+                  <div class="tw-stat-pill">
+                    <div class="k">Squad</div>
+                    <div class="v tabular">${t.squad_count}/${maxSq} ${t.meets_min_squad ? "✓" : `(${Math.max(0, minSq - t.squad_count)} left)`}</div>
+                  </div>
+                  <div class="tw-stat-pill">
+                    <div class="k">Max Bid</div>
+                    <div class="v tabular" style="color:var(--gold-soft)">${t.is_squad_full ? "FULL" : formatINR(t.max_allowable_bid, { compact: true })}</div>
+                  </div>
+                </div>
+
+                <div class="tw-roles">
+                  <span class="badge-batsman">BAT ${t.role_counts?.Batsman || 0}</span>
+                  <span class="badge-bowler">BWL ${t.role_counts?.Bowler || 0}</span>
+                  <span class="badge-all-rounder">AR ${t.role_counts?.["All-Rounder"] || 0}</span>
+                  <span class="badge-wicketkeeper">WK ${t.role_counts?.Wicketkeeper || 0}</span>
+                </div>
+              </div>
+
+              <div class="tw-squad">
+                ${squad.length === 0
+                  ? `<div style="text-align:center;color:var(--text-muted);font-size:0.78rem;padding:18px 4px">No players bought yet</div>`
+                  : squad.map((p) => {
+                      const isNew = highlight?.type === "SOLD" && highlight.player_id === p.id;
+                      return `
+                        <div class="tw-player-row ${isNew ? "just-bought" : ""}" style="--tc:${esc(t.primary_color)}">
+                          <span class="n"><span class="r">${roleShort(p.role)}</span>${esc(p.name)}</span>
+                          <span class="p tabular">${formatINR(p.sold_price, { compact: true })}</span>
+                        </div>
+                      `;
+                    }).join("")}
+              </div>
+            </section>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+export function renderLiveView(container, store, helpers) {
+  const { toggleFullscreen, isFullscreen, audio, toggleSound, toast } = helpers;
   const s = store.state;
   if (!s) {
     container.innerHTML = `<div class="live-stage"><div class="idle-billboard"><h1>Loading Live Stage…</h1></div></div>`;
@@ -33,6 +171,26 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
       ? ca.last_result
       : null;
 
+  // Manage SOLD celebration -> automatic One-Screen 5-Team Board transition
+  const curKey = reveal ? `${reveal.type}_${reveal.player_id}_${reveal.ts}` : "";
+  if (curKey !== lastRevealKey) {
+    clearAutoBoardTimer();
+    lastRevealKey = curKey;
+    showTeamsBoard = false;
+    manualTeamsBoard = false;
+    if (reveal && reveal.type === "SOLD" && !reveal.review) {
+      autoBoardTimer = setTimeout(() => {
+        showTeamsBoard = true;
+        renderLiveView(container, store, helpers);
+      }, SOLD_CELEBRATION_MS);
+    }
+  }
+  if (!reveal) {
+    clearAutoBoardTimer();
+  }
+
+  const displayTeamsOverlay = manualTeamsBoard || (Boolean(reveal) && showTeamsBoard);
+
   const hasCricketStats = Boolean(
     player && ((player.stats?.matches || 0) > 0 || (player.stats?.runs || 0) > 0 || (player.stats?.wickets || 0) > 0)
   );
@@ -48,6 +206,7 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
           <span class="live-pill-tag"><span class="nav-dot-live"></span> ${ca.status === "LIVE" ? "LIVE AUCTION" : ca.status === "PAUSED" ? "PAUSED" : "BROADCAST"}</span>
         </div>
         <div class="live-floating-controls">
+          <button class="icon-pill" id="live-teams-board-btn" title="Show all 5 teams on one screen">📊 Teams Board</button>
           ${isAdmin ? `<button class="icon-pill" id="live-prev-btn" title="Previous Player (←)">⬅ Prev</button><button class="icon-pill" id="live-next-btn" title="Next Player (→)">Next ➡</button>` : ""}
           <a href="/present" data-link class="icon-pill" style="text-decoration:none">🎞️ Deck</a>
           <button class="icon-pill" id="live-sfx-btn">${audio.prefs.enabled ? "🔊 SFX On" : "🔇 SFX Off"}</button>
@@ -212,7 +371,11 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
         }).join("")}
       </div>
 
-      ${reveal ? renderRevealOverlay(reveal, isAdmin, s.undo?.count > 0) : ""}
+      ${displayTeamsOverlay
+        ? renderTeamsBoardOverlay(store, { highlight: reveal, isAdmin, canUndo: s.undo?.count > 0 })
+        : reveal
+          ? renderRevealOverlay(reveal, isAdmin, s.undo?.count > 0)
+          : ""}
     </div>
   `;
 
@@ -221,9 +384,35 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
     const on = toggleSound();
     e.currentTarget.textContent = on ? "🔊 SFX On" : "🔇 SFX Off";
   });
+  container.querySelector("#live-teams-board-btn")?.addEventListener("click", () => {
+    clearAutoBoardTimer();
+    manualTeamsBoard = true;
+    showTeamsBoard = true;
+    renderLiveView(container, store, helpers);
+  });
+  container.querySelector("#tw-close")?.addEventListener("click", () => {
+    clearAutoBoardTimer();
+    manualTeamsBoard = false;
+    showTeamsBoard = false;
+    renderLiveView(container, store, helpers);
+  });
+  container.querySelector("#tw-show-sold")?.addEventListener("click", () => {
+    clearAutoBoardTimer();
+    manualTeamsBoard = false;
+    showTeamsBoard = false;
+    renderLiveView(container, store, helpers);
+  });
+  container.querySelector("#rev-teams-board")?.addEventListener("click", () => {
+    clearAutoBoardTimer();
+    showTeamsBoard = true;
+    renderLiveView(container, store, helpers);
+  });
 
   const callAdmin = async (url, msg) => {
     try {
+      clearAutoBoardTimer();
+      manualTeamsBoard = false;
+      showTeamsBoard = false;
       await store.api(url, { method: "POST" });
       if (msg && toast) toast(msg, "info");
     } catch (err) {
@@ -236,19 +425,23 @@ export function renderLiveView(container, store, { toggleFullscreen, isFullscree
   container.querySelector("#rev-next")?.addEventListener("click", () => callAdmin("/api/admin/player/next"));
   container.querySelector("#rev-undo")?.addEventListener("click", () => callAdmin("/api/admin/undo", "Sale undone — purse refunded!"));
   container.querySelector("#rev-clear")?.addEventListener("click", () => callAdmin("/api/admin/stage/clear"));
+  container.querySelector("#tw-prev")?.addEventListener("click", () => callAdmin("/api/admin/player/prev"));
+  container.querySelector("#tw-next")?.addEventListener("click", () => callAdmin("/api/admin/player/next"));
+  container.querySelector("#tw-undo")?.addEventListener("click", () => callAdmin("/api/admin/undo", "Sale undone — purse refunded!"));
 }
 
 function renderRevealOverlay(r, isAdmin, canUndo) {
-  const actionsBar = isAdmin
-    ? `
-      <div class="reveal-actions">
+  const actionsBar = `
+    <div class="reveal-actions">
+      <button class="btn btn-sm btn-electric" id="rev-teams-board">📊 All 5 Teams Summary</button>
+      ${isAdmin ? `
         <button class="btn btn-sm btn-ghost" id="rev-prev">⬅ Previous Player</button>
         ${canUndo ? `<button class="btn btn-sm btn-danger" id="rev-undo">↩ Undo</button>` : ""}
         <button class="btn btn-sm btn-primary" id="rev-next">Next Player ➡</button>
         <button class="btn btn-sm btn-ghost" id="rev-clear">Clear Screen</button>
-      </div>
-    `
-    : "";
+      ` : ""}
+    </div>
+  `;
 
   if (r.type === "SOLD") {
     return `
@@ -272,6 +465,10 @@ function renderRevealOverlay(r, isAdmin, canUndo) {
           </div>
           <div class="reveal-price tabular">${formatINR(r.price)}</div>
           ${actionsBar}
+          ${!r.review ? `
+            <div class="reveal-auto-bar" title="Showing all 5 teams summary board shortly…"><span></span></div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:6px">Opening 5-team summary board in a few seconds…</div>
+          ` : ""}
         </div>
       </div>
     `;
