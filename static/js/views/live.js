@@ -86,14 +86,9 @@ export function renderTeamsBoardOverlay(store, opts = {}) {
 
               <div class="tw-metrics">
                 <div class="tw-purse-row">
-                  <div>
-                    <div class="tw-lbl">Remaining Purse</div>
-                    <div class="tw-purse-big tabular">${formatINR(t.purse_remaining, { compact: true })}</div>
-                  </div>
-                  <div>
-                    <div class="tw-lbl" style="text-align:right">Spent</div>
-                    <div class="tw-spent-sm tabular">${formatINR(t.purse_spent, { compact: true })}</div>
-                  </div>
+                  <div class="tw-lbl">Remaining Purse</div>
+                  <div class="tw-purse-big tabular">${formatINR(t.purse_remaining, { compact: true })}</div>
+                  <div class="tw-spent-sm tabular">Spent: ${formatINR(t.purse_spent, { compact: true })}</div>
                 </div>
 
                 <div class="progress-track" style="height:6px">

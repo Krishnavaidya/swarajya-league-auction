@@ -2898,42 +2898,45 @@ body.live-fullscreen .ppt-shell {
 
 .tw-col-head {
   position: relative;
-  padding: 11px 12px 10px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tc, #ff6b1a) 28%, #0b1428), rgba(6, 11, 24, 0.96));
-  border-bottom: 2px solid var(--tc, #f5b93b);
+  padding: 14px 12px 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tc, #ff6b1a) 32%, #0b1428), rgba(6, 11, 24, 0.96));
+  border-bottom: 3px solid var(--tc, #f5b93b);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  text-align: center;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .tw-col-head img {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
   object-fit: cover;
   object-position: top center;
-  border: 1.5px solid var(--tc, #f5b93b);
+  border: 2px solid var(--tc, #f5b93b);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   flex-shrink: 0;
 }
 
 .tw-team-name {
   font-family: var(--font-display);
-  font-size: 1.28rem;
+  font-size: clamp(1.65rem, 2.05vw, 2.3rem);
   font-weight: 800;
-  line-height: 0.98;
+  line-height: 0.95;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: 0.03em;
+  color: #fff;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+  overflow-wrap: anywhere;
 }
 
 .tw-team-capt {
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   color: var(--gold-soft);
-  font-weight: 600;
-  margin-top: 2px;
+  font-weight: 700;
+  margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2941,55 +2944,63 @@ body.live-fullscreen .ppt-shell {
 
 .tw-new-tag {
   position: absolute;
-  top: 6px;
+  top: 8px;
   right: 8px;
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--tc, #10b981);
   color: #fff;
-  font-size: 0.58rem;
+  font-size: 0.63rem;
   font-weight: 900;
   letter-spacing: 0.08em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .tw-metrics {
-  padding: 10px 12px 8px;
+  padding: 12px 12px 10px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   flex-shrink: 0;
 }
 
 .tw-purse-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 6px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 9px 10px 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(245, 185, 59, 0.14), rgba(5, 10, 24, 0.72));
+  border: 1.5px solid rgba(245, 185, 59, 0.36);
 }
 
 .tw-lbl {
-  font-size: 0.61rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--gold-soft);
 }
 
 .tw-purse-big {
   font-family: var(--font-display);
-  font-size: 1.82rem;
+  font-size: clamp(2.55rem, 3.2vw, 3.75rem);
   font-weight: 900;
-  line-height: 0.95;
-  color: var(--gold-soft);
+  line-height: 0.92;
+  color: #fde08d;
+  text-shadow: 0 4px 20px rgba(245, 185, 59, 0.35);
+  margin: 2px 0;
 }
 
 .tw-spent-sm {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: #fff;
-  text-align: right;
+  color: var(--text-soft);
+  text-align: center;
 }
 
 .tw-stat-strip {
@@ -2999,15 +3010,15 @@ body.live-fullscreen .ppt-shell {
 }
 
 .tw-stat-pill {
-  padding: 5px 8px;
+  padding: 6px 8px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   text-align: center;
 }
 
 .tw-stat-pill .k {
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.09em;
   color: var(--text-muted);
@@ -3016,10 +3027,10 @@ body.live-fullscreen .ppt-shell {
 
 .tw-stat-pill .v {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 800;
   color: #fff;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .tw-roles {
@@ -3031,11 +3042,11 @@ body.live-fullscreen .ppt-shell {
 .tw-roles span {
   flex: 1;
   text-align: center;
-  padding: 2px 3px;
+  padding: 3px 3px;
   border-radius: 6px;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
 }
 
 .tw-squad {
@@ -3045,7 +3056,7 @@ body.live-fullscreen .ppt-shell {
   padding: 8px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .tw-player-row {
@@ -3053,11 +3064,11 @@ body.live-fullscreen .ppt-shell {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 4px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 0.73rem;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.8rem;
 }
 
 .tw-player-row.just-bought {

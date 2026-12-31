@@ -88,7 +88,7 @@ export function renderTeamsView(container, store) {
                     <span class="team-poster-capt-pill">★ Capt: ${esc(t.captain || t.owner || "")}</span>
                     <span class="team-code-pill">${esc(t.short_code)}</span>
                   </div>
-                  <h2 class="team-card-title" style="font-size:2rem;text-shadow:0 4px 16px rgba(0,0,0,0.8)">${esc(t.name)}</h2>
+                  <h2 class="team-card-title" style="font-size:2.35rem;text-shadow:0 4px 16px rgba(0,0,0,0.8)">${esc(t.name)}</h2>
                   <div class="team-card-owner" style="color:var(--gold-soft);font-weight:600">${esc(t.owner || `Capt: ${t.captain || ""}`)}</div>
                 </div>
               </div>
@@ -97,7 +97,7 @@ export function renderTeamsView(container, store) {
                 <div class="purse-metrics">
                   <div class="purse-box" title="${formatExactINR(t.purse_remaining)}">
                     <div class="pk">Remaining Purse</div>
-                    <div class="pv tabular" style="color:var(--gold-soft)">${formatINR(t.purse_remaining)}</div>
+                    <div class="pv tabular" style="color:var(--gold-soft);font-size:2.35rem">${formatINR(t.purse_remaining)}</div>
                     <div style="font-size:0.71rem;color:var(--text-muted)">${pctLeft.toFixed(1)}% available</div>
                   </div>
                   <div class="purse-box" title="${formatExactINR(t.purse_spent)}">
