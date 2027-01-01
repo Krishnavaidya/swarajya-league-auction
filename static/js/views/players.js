@@ -19,7 +19,7 @@ export function renderPlayersView(container, store, { toast, navigate }) {
   const teams = s.teams || [];
   const teamMap = Object.fromEntries(teams.map((t) => [t.id, t]));
   const sum = s.summary || {};
-  const isAdmin = Boolean(store.adminToken);
+  const isAdmin = true;
 
   const depts = [...new Set(players.map((p) => p.department || "SSGMCE"))].sort();
 
@@ -121,11 +121,7 @@ export function renderPlayersView(container, store, { toast, navigate }) {
 
     tbody.querySelectorAll(".js-reauction").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        if (!store.adminToken) {
-          toast("Please log in as Admin to re-auction players.", "info");
-          navigate("/admin");
-          return;
-        }
+        if (!btn.dataset.id) return;
         try {
           await store.api("/api/admin/player/reauction", {
             method: "POST",

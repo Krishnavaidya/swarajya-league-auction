@@ -121,7 +121,7 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (store.adminToken && (currentRoute === "/admin" || currentRoute === "/live")) {
+  if (currentRoute === "/admin" || currentRoute === "/live") {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       store.api("/api/admin/player/prev", { method: "POST" }).catch((err) => toast(err.message, "error"));

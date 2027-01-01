@@ -12,23 +12,143 @@ const ui = {
   randomRole: "ALL",
 };
 
-export async function renderAdminView(container, store, helpers) {
-  const { toast, openModal, closeModal, audio } = helpers;
+function openPlayerModal(store, helpers, player = null, allowSendLive = false) {
+  const { toast, openModal, closeModal } = helpers;
+  const isEdit = Boolean(player);
+  openModal(
+    isEdit ? `Edit Player — ${player.name}` : "Add New Player",
+    `
+      <form id="player-form">
+        <div class="form-grid-2" style="margin-bottom:12px">
+          <div class="field">
+            <label>Player Name *</label>
+            <input class="input" id="pf-name" value="${esc(player?.name || "")}" placeholder="e.g. Rohan Deshmukh" autofocus required />
+          </div>
+          <div class="field">
+            <label>Department / Year</label>
+            <input class="input" id="pf-dept" value="${esc(player?.department_year || "CSE - TE")}" placeholder="e.g. EXTC U1 - TE" />
+          </div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px">
+          <div class="field">
+            <label>Role / Category</label>
+            <select class="select" id="pf-role">
+              ${["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"].map((r) => `<option value="${r}" ${player?.role === r ? "selected" : ""}>${r}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>Base Price (e.g. "20 L", "50 L", "1 Cr")</label>
+            <input class="input tabular" id="pf-base" value="${esc(player ? formatINR(player.base_price) : "20 L")}" required />
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+          ${["₹20 L", "₹50 L", "₹1 Cr", "₹2 Cr"].map((p) => `<button type="button" class="inc-chip js-pf-base" data-val="${p}">${p}</button>`).join("")}
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label>Photo URL (optional — or upload image)</label>
+          <div style="display:flex;gap:8px">
+            <input class="input" id="pf-photo" value="${esc(player?.photo_url || "")}" placeholder="https://... or /uploads/..." />
+            <label class="btn btn-sm btn-ghost" style="cursor:pointer;white-space:nowrap">
+              Upload <input type="file" id="pf-photo-file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:12px">
+          <div class="field">
+            <label>Matches</label>
+            <input class="input" id="pf-matches" type="number" min="0" value="${player?.stats?.matches ?? 0}" />
+          </div>
+          <div class="field">
+            <label>Runs</label>
+            <input class="input" id="pf-runs" type="number" min="0" value="${player?.stats?.runs ?? 0}" />
+          </div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:12px">
+          <div class="field">
+            <label>Wickets</label>
+            <input class="input" id="pf-wickets" type="number" min="0" value="${player?.stats?.wickets ?? 0}" />
+          </div>
+          <div class="field">
+            <label>Highlight / Specialty</label>
+            <input class="input" id="pf-highlight" value="${esc(player?.stats?.highlight || "")}" placeholder="e.g. Fast Bowler | CSE" />
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:16px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;color:var(--gold-soft);cursor:pointer">
+            <input type="checkbox" id="pf-marquee" ${player?.is_marquee ? "checked" : ""} /> ★ Marquee Player
+          </label>
+          ${!isEdit && allowSendLive ? `
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;color:var(--electric);cursor:pointer">
+              <input type="checkbox" id="pf-send-live" /> ⚡ Send straight to live stage
+            </label>
+          ` : ""}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn btn-ghost" id="pf-cancel">Cancel</button>
+          <button type="submit" class="btn btn-emerald btn-lg">${isEdit ? "Save Changes" : "+ Add Player"}</button>
+        </div>
+      </form>
+    `
+  );
 
-  if (!store.adminToken) {
-    ui.verified = false;
-    return renderLogin(container, store, helpers);
-  }
-  if (!ui.verified && !ui.checking) {
-    ui.checking = true;
-    const ok = await store.verifyAdmin();
-    ui.checking = false;
-    ui.verified = ok;
-    if (!ok) {
-      store.setToken("");
-      return renderLogin(container, store, helpers);
+  document.querySelectorAll(".js-pf-base").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelector("#pf-base").value = b.dataset.val;
+    });
+  });
+
+  document.querySelector("#pf-cancel")?.addEventListener("click", closeModal);
+  document.querySelector("#pf-photo-file")?.addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const fd = new FormData();
+    fd.append("file", f);
+    try {
+      const res = await store.api("/api/admin/upload", { method: "POST", body: fd });
+      document.querySelector("#pf-photo").value = res.url;
+      toast("Photo uploaded!", "success");
+    } catch (err) {
+      toast(err.message, "error");
     }
-  }
+  });
+
+  document.querySelector("#player-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: document.querySelector("#pf-name").value,
+      department_year: document.querySelector("#pf-dept").value,
+      role: document.querySelector("#pf-role").value,
+      base_price: document.querySelector("#pf-base").value,
+      photo_url: document.querySelector("#pf-photo").value,
+      matches: Number(document.querySelector("#pf-matches").value || 0),
+      runs: Number(document.querySelector("#pf-runs").value || 0),
+      wickets: Number(document.querySelector("#pf-wickets").value || 0),
+      highlight: document.querySelector("#pf-highlight").value,
+      is_marquee: document.querySelector("#pf-marquee").checked,
+    };
+    const sendLive = Boolean(document.querySelector("#pf-send-live")?.checked);
+    try {
+      if (isEdit) {
+        await store.api(`/api/admin/players/${player.id}`, { method: "PUT", body: payload });
+        toast(`Updated ${payload.name}.`, "success");
+      } else {
+        const res = await store.api("/api/admin/players", { method: "POST", body: payload });
+        if (sendLive && res.player?.id) {
+          await store.api("/api/admin/player/select", { method: "POST", body: { player_id: res.player.id } });
+          toast(`Added ${payload.name} & sent LIVE to stage!`, "success");
+        } else {
+          toast(`Added ${payload.name} to player pool!`, "success");
+        }
+      }
+      closeModal();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+}
+
+export async function renderAdminView(container, store, helpers) {
+  const { toast } = helpers;
 
   const s = store.state;
   if (!s) {
@@ -45,17 +165,17 @@ export async function renderAdminView(container, store, helpers) {
     <div class="page-wrap">
       <div class="page-header">
         <div>
-          <div class="page-eyebrow">Master Controller &bull; Password Protected</div>
+          <div class="page-eyebrow">Master Controller &bull; Open Access</div>
           <h1 class="page-title">Auctioneer Control Room</h1>
         </div>
         <div class="header-actions">
+          <button class="btn btn-sm btn-emerald" id="adm-quick-add-btn">+ Add Player</button>
           <button class="btn btn-sm ${s.undo?.count ? "btn-primary" : "btn-ghost"}" id="adm-undo-btn" ${s.undo?.count ? "" : "disabled"} title="${esc(s.undo?.label || "No reversible action")}">
             ↩ Undo${s.undo?.label ? `: ${esc(s.undo.label.slice(0, 26))}${s.undo.label.length > 26 ? "…" : ""}` : ""}
           </button>
           <a href="/live" target="_blank" class="btn btn-sm btn-electric">📺 Projector Window</a>
           <a href="/api/export/csv" class="btn btn-sm btn-ghost">📊 CSV</a>
           <a href="/api/export/pdf" class="btn btn-sm btn-ghost">📄 PDF</a>
-          <button class="btn btn-sm btn-ghost" id="adm-logout-btn">Logout</button>
         </div>
       </div>
 
@@ -77,6 +197,10 @@ export async function renderAdminView(container, store, helpers) {
     });
   });
 
+  container.querySelector("#adm-quick-add-btn")?.addEventListener("click", () => {
+    openPlayerModal(store, helpers, null, true);
+  });
+
   container.querySelector("#adm-undo-btn")?.addEventListener("click", async () => {
     try {
       const res = await store.api("/api/admin/undo", { method: "POST" });
@@ -84,13 +208,6 @@ export async function renderAdminView(container, store, helpers) {
     } catch (err) {
       toast(err.message, "error");
     }
-  });
-
-  container.querySelector("#adm-logout-btn")?.addEventListener("click", () => {
-    store.setToken("");
-    ui.verified = false;
-    toast("Logged out of Admin Control Room.", "info");
-    renderAdminView(container, store, helpers);
   });
 
   const body = container.querySelector("#admin-tab-body");
@@ -308,7 +425,10 @@ function renderLiveTab(body, store, helpers, increments) {
       <div class="card" style="padding:18px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
           <h3 style="margin:0;font-family:var(--font-display);font-size:1.4rem;text-transform:uppercase;letter-spacing:.04em">Player Queue</h3>
-          <span style="font-size:0.76rem;color:var(--text-muted)">${s.summary?.upcoming_count || 0} left</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn btn-sm btn-emerald" id="btn-queue-add-player">+ Add</button>
+            <span style="font-size:0.76rem;color:var(--text-muted)">${s.summary?.upcoming_count || 0} left</span>
+          </div>
         </div>
 
         <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -604,6 +724,7 @@ function renderLiveTab(body, store, helpers, increments) {
       toast(err.message, "error");
     }
   };
+  body.querySelector("#btn-queue-add-player")?.addEventListener("click", () => openPlayerModal(store, helpers, null, true));
   body.querySelector("#btn-random-pick")?.addEventListener("click", pickRandom);
   body.querySelector("#btn-empty-random")?.addEventListener("click", pickRandom);
   body.querySelector("#rnd-role")?.addEventListener("change", (e) => {
@@ -720,121 +841,9 @@ function renderPlayersTab(body, store, helpers) {
     </div>
   `;
 
-  const openPlayerModal = (player = null) => {
-    const isEdit = Boolean(player);
-    openModal(
-      isEdit ? `Edit Player — ${player.name}` : "Add New Player",
-      `
-        <form id="player-form">
-          <div class="form-grid-2" style="margin-bottom:12px">
-            <div class="field">
-              <label>Player Name *</label>
-              <input class="input" id="pf-name" value="${esc(player?.name || "")}" required />
-            </div>
-            <div class="field">
-              <label>Department / Year</label>
-              <input class="input" id="pf-dept" value="${esc(player?.department_year || "CSE - TY")}" placeholder="e.g. CSE - BE" />
-            </div>
-          </div>
-          <div class="form-grid-2" style="margin-bottom:12px">
-            <div class="field">
-              <label>Role / Category</label>
-              <select class="select" id="pf-role">
-                ${["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"].map((r) => `<option value="${r}" ${player?.role === r ? "selected" : ""}>${r}</option>`).join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label>Base Price (e.g. "50 L" or "1.5 Cr")</label>
-              <input class="input" id="pf-base" value="${esc(player ? formatINR(player.base_price) : "50 L")}" required />
-            </div>
-          </div>
-          <div class="field" style="margin-bottom:12px">
-            <label>Photo URL (optional — or upload image below)</label>
-            <div style="display:flex;gap:8px">
-              <input class="input" id="pf-photo" value="${esc(player?.photo_url || "")}" placeholder="https://... or /uploads/..." />
-              <label class="btn btn-sm btn-ghost" style="cursor:pointer;white-space:nowrap">
-                Upload <input type="file" id="pf-photo-file" accept="image/*" hidden />
-              </label>
-            </div>
-          </div>
-          <div class="form-grid-2" style="margin-bottom:12px">
-            <div class="field">
-              <label>Matches</label>
-              <input class="input" id="pf-matches" type="number" min="0" value="${player?.stats?.matches ?? 0}" />
-            </div>
-            <div class="field">
-              <label>Runs</label>
-              <input class="input" id="pf-runs" type="number" min="0" value="${player?.stats?.runs ?? 0}" />
-            </div>
-          </div>
-          <div class="form-grid-2" style="margin-bottom:12px">
-            <div class="field">
-              <label>Wickets</label>
-              <input class="input" id="pf-wickets" type="number" min="0" value="${player?.stats?.wickets ?? 0}" />
-            </div>
-            <div class="field">
-              <label>Highlight / Specialty</label>
-              <input class="input" id="pf-highlight" value="${esc(player?.stats?.highlight || "")}" placeholder="e.g. SR 148 | Death Bowler" />
-            </div>
-          </div>
-          <label style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:0.88rem;color:var(--gold-soft);cursor:pointer">
-            <input type="checkbox" id="pf-marquee" ${player?.is_marquee ? "checked" : ""} /> ★ Mark as Marquee Player
-          </label>
-          <div style="display:flex;justify-content:flex-end;gap:10px">
-            <button type="button" class="btn btn-ghost" id="pf-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">${isEdit ? "Save Changes" : "Add to Pool"}</button>
-          </div>
-        </form>
-      `
-    );
-
-    document.querySelector("#pf-cancel")?.addEventListener("click", closeModal);
-    document.querySelector("#pf-photo-file")?.addEventListener("change", async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      const fd = new FormData();
-      fd.append("file", f);
-      try {
-        const res = await store.api("/api/admin/upload", { method: "POST", body: fd });
-        document.querySelector("#pf-photo").value = res.url;
-        toast("Photo uploaded!", "success");
-      } catch (err) {
-        toast(err.message, "error");
-      }
-    });
-
-    document.querySelector("#player-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const payload = {
-        name: document.querySelector("#pf-name").value,
-        department_year: document.querySelector("#pf-dept").value,
-        role: document.querySelector("#pf-role").value,
-        base_price: document.querySelector("#pf-base").value,
-        photo_url: document.querySelector("#pf-photo").value,
-        matches: Number(document.querySelector("#pf-matches").value || 0),
-        runs: Number(document.querySelector("#pf-runs").value || 0),
-        wickets: Number(document.querySelector("#pf-wickets").value || 0),
-        highlight: document.querySelector("#pf-highlight").value,
-        is_marquee: document.querySelector("#pf-marquee").checked,
-      };
-      try {
-        if (isEdit) {
-          await store.api(`/api/admin/players/${player.id}`, { method: "PUT", body: payload });
-          toast(`Updated ${payload.name}.`, "success");
-        } else {
-          await store.api("/api/admin/players", { method: "POST", body: payload });
-          toast(`Added ${payload.name} to player pool!`, "success");
-        }
-        closeModal();
-      } catch (err) {
-        toast(err.message, "error");
-      }
-    });
-  };
-
-  body.querySelector("#btn-add-player")?.addEventListener("click", () => openPlayerModal(null));
+  body.querySelector("#btn-add-player")?.addEventListener("click", () => openPlayerModal(store, helpers, null, true));
   body.querySelectorAll(".js-edit-player").forEach((b) => {
-    b.addEventListener("click", () => openPlayerModal(store.getPlayerById(b.dataset.id)));
+    b.addEventListener("click", () => openPlayerModal(store, helpers, store.getPlayerById(b.dataset.id), false));
   });
   body.querySelectorAll(".js-del-player").forEach((b) => {
     b.addEventListener("click", async () => {

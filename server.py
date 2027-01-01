@@ -98,12 +98,8 @@ def require_admin(
     x_admin_token: Optional[str] = Header(default=None),
     authorization: Optional[str] = Header(default=None),
 ) -> str:
-    token = x_admin_token or ""
-    if not token and authorization and authorization.lower().startswith("bearer "):
-        token = authorization[7:].strip()
-    if not verify_token(token):
-        raise HTTPException(status_code=401, detail="Admin authentication required. Please log in again.")
-    return token
+    # Password protection disabled per auction organizer request
+    return "open"
 
 
 def get_lan_ip() -> str:
@@ -561,13 +557,11 @@ async def get_info() -> JSONResponse:
 
 @app.post("/api/admin/login")
 async def admin_login(body: LoginReq) -> JSONResponse:
-    if not hmac.compare_digest(body.password.strip(), ADMIN_PASSWORD):
-        raise HTTPException(status_code=401, detail="Invalid admin password.")
-    return JSONResponse(create_token())
+    return JSONResponse({"token": "open", "expires_at": int(time.time()) + TOKEN_TTL_SECONDS})
 
 
 @app.get("/api/admin/verify")
-async def admin_verify(_token: str = Depends(require_admin)) -> JSONResponse:
+async def admin_verify() -> JSONResponse:
     return JSONResponse({"ok": True})
 
 

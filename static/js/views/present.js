@@ -33,7 +33,7 @@ export function renderPresentView(container, store, helpers) {
   if (deckState.index >= total) deckState.index = 0;
   if (deckState.index < 0) deckState.index = 0;
 
-  const isAdmin = Boolean(store.adminToken);
+  const isAdmin = true;
   const teamMap = Object.fromEntries((s.teams || []).map((t) => [t.id, t]));
 
   let slideHTML = "";
@@ -223,11 +223,6 @@ export function renderPresentView(container, store, helpers) {
   });
   container.querySelector("#ppt-send-live")?.addEventListener("click", async () => {
     if (!curPlayer) return;
-    if (!store.adminToken) {
-      toast("Log in as Admin to send players to the live auction stage.", "info");
-      navigate("/admin");
-      return;
-    }
     try {
       if (curPlayer.status === "SOLD" || curPlayer.status === "UNSOLD") {
         await store.api("/api/admin/stage/review", { method: "POST", body: { player_id: curPlayer.id } });

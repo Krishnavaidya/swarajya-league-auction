@@ -149,7 +149,7 @@ export function renderLiveView(container, store, helpers) {
   const player = ca.player_id ? store.getPlayerById(ca.player_id) : null;
   const leadTeam = ca.leading_team_id ? store.getTeamById(ca.leading_team_id) : null;
   const sum = s.summary || {};
-  const isAdmin = Boolean(store.adminToken);
+  const isAdmin = true;
 
   const highestBidText = sum.highest_sale ? `${formatINR(sum.highest_sale.price)} (${esc(sum.highest_sale.name)})` : "—";
   const recentLogs = (s.bid_log || []).filter((l) => ["BID", "SOLD", "UNSOLD", "STAGE"].includes(l.type)).slice(0, 6);
