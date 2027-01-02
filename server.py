@@ -27,7 +27,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from pdf_export import fmt_rs, generate_auction_pdf
+from pdf_export import fmt_rs, generate_auction_pdf, generate_players_pdf
 from seed_data import (
     DEFAULT_MAX_SQUAD,
     DEFAULT_MIN_SQUAD,
@@ -1386,6 +1386,67 @@ async def export_pdf() -> Response:
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="Swarajya_League_SSGMCE_Auction_Report.pdf"'},
+    )
+
+
+@app.get("/api/export/players/csv")
+async def export_players_only_csv() -> Response:
+    """Export a clean CSV containing ONLY the list of all players."""
+    async with STATE_LOCK:
+        pub = build_public_state(STATE)
+    team_map = {t["id"]: t for t in pub["teams"]}
+    players = sorted(pub["players"], key=lambda p: int(p.get("lot_no") or 0))
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "Lot #",
+        "Player Name",
+        "Academic Year",
+        "Class / Branch",
+        "Department",
+        "Role",
+        "Status",
+        "Base Price (INR)",
+        "Base Price",
+        "Final Price (INR)",
+        "Final Price",
+        "Buying Team",
+        "Captain",
+    ])
+    for p in players:
+        t = team_map.get(p.get("team_id") or "")
+        writer.writerow([
+            p.get("lot_no", ""),
+            p.get("name", ""),
+            p.get("academic_year") or p.get("year") or "",
+            p.get("class_branch") or p.get("department_year") or "",
+            p.get("department", ""),
+            p.get("role", ""),
+            p.get("status", ""),
+            p.get("base_price", 0),
+            fmt_rs(p.get("base_price", 0)).replace("Rs. ", "₹"),
+            p.get("sold_price") or "",
+            fmt_rs(p["sold_price"]).replace("Rs. ", "₹") if p.get("sold_price") else "",
+            t["name"] if t else "",
+            t.get("captain", "") if t else "",
+        ])
+    content = ("\ufeff" + buf.getvalue()).encode("utf-8")
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="Swarajya_League_SSGMCE_All_Players.csv"'},
+    )
+
+
+@app.get("/api/export/players/pdf")
+async def export_players_only_pdf() -> Response:
+    """Export a clean PDF containing ONLY the list of all players."""
+    async with STATE_LOCK:
+        pdf_bytes = generate_players_pdf(STATE)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="Swarajya_League_SSGMCE_All_Players.pdf"'},
     )
 
 

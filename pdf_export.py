@@ -371,3 +371,97 @@ def generate_auction_pdf(state: Dict[str, Any]) -> bytes:
         pdf.text(MARGIN, pdf.y, f"Note: {len(upcoming_players)} player(s) are still UPCOMING / LIVE in the auction pool.", size=8.2, font="F1", color=muted)
 
     return pdf.finalize_bytes()
+
+
+def generate_players_pdf(state: Dict[str, Any]) -> bytes:
+    """Generate a clean PDF containing ONLY the complete list of all players."""
+    pdf = _PDFCanvas()
+    navy = (0.04, 0.08, 0.19)
+    saffron = (1.0, 0.42, 0.10)
+    gold = (0.96, 0.72, 0.23)
+    light_bg = (0.95, 0.96, 0.98)
+    border = (0.83, 0.86, 0.91)
+    ink = (0.10, 0.13, 0.20)
+    muted = (0.38, 0.43, 0.52)
+    green = (0.02, 0.55, 0.36)
+    red = (0.75, 0.16, 0.16)
+
+    meta = state.get("meta", {})
+    teams = state.get("teams", [])
+    team_map = {t["id"]: t for t in teams}
+    players = sorted(state.get("players", []), key=lambda p: int(p.get("lot_no") or 0))
+
+    sold_cnt = sum(1 for p in players if p.get("status") == "SOLD")
+    unsold_cnt = sum(1 for p in players if p.get("status") == "UNSOLD")
+    open_cnt = len(players) - sold_cnt - unsold_cnt
+
+    table_w = PAGE_W - 2 * MARGIN
+    cols = [
+        ("LOT", 32, "center"),
+        ("PLAYER NAME", 150, "left"),
+        ("ROLE", 72, "left"),
+        ("YEAR / CLASS", 86, "left"),
+        ("BASE", 58, "right"),
+        ("FINAL", 58, "right"),
+        ("TEAM / STATUS", 67.28, "center"),
+    ]
+
+    def draw_header(first_page: bool = False) -> None:
+        if first_page:
+            banner_h = 68
+            pdf.rect(0, PAGE_H - banner_h, PAGE_W, banner_h, fill=navy)
+            pdf.rect(0, PAGE_H - banner_h, PAGE_W, 4, fill=saffron)
+            pdf.text(MARGIN, PAGE_H - 28, f"{meta.get('title', 'Swarajya League SSGMCE').upper()} - ALL PLAYERS", size=16.5, font="F2", color=gold)
+            pdf.text(
+                MARGIN,
+                PAGE_H - 46,
+                f"Total: {len(players)}  |  Sold: {sold_cnt}  |  Unsold: {unsold_cnt}  |  Upcoming/Live: {open_cnt}  |  {meta.get('season', 'Season 2027')}",
+                size=8.8,
+                font="F1",
+                color=(0.86, 0.90, 0.97),
+            )
+            now_str = datetime.datetime.now().strftime("%d %b %Y, %I:%M %p")
+            pdf.text(PAGE_W - MARGIN, PAGE_H - 28, now_str, size=8, font="F1", color=(1, 1, 1), align="right")
+            pdf.y = PAGE_H - banner_h - 14
+        else:
+            pdf.y = PAGE_H - MARGIN
+
+        pdf.rect(MARGIN, pdf.y - 19, table_w, 19, fill=navy)
+        cx = MARGIN
+        for label, w, align in cols:
+            tx = cx + 5 if align == "left" else (cx + w / 2 if align == "center" else cx + w - 5)
+            pdf.text(tx, pdf.y - 12.5, label, size=7.2, font="F2", color=gold, align=align)
+            cx += w
+        pdf.y -= 19
+
+    draw_header(first_page=True)
+
+    for idx, p in enumerate(players):
+        if pdf.ensure_space(18):
+            draw_header(first_page=False)
+        status = (p.get("status") or "UPCOMING").upper()
+        team = team_map.get(p.get("team_id") or "")
+        bg = (1, 1, 1) if idx % 2 == 0 else light_bg
+        pdf.rect(MARGIN, pdf.y - 16.5, table_w, 16.5, fill=bg, stroke=border, lw=0.35)
+
+        yr_cls = p.get("department_year") or p.get("class_branch") or ""
+        team_status = f"{team['short_code']} (SOLD)" if (status == "SOLD" and team) else status
+        status_color = green if status == "SOLD" else (red if status == "UNSOLD" else muted)
+
+        row_vals = [
+            (str(p.get("lot_no", idx + 1)), "center", "F1", ink, 5),
+            (p.get("name", ""), "left", "F2", ink, 27),
+            (p.get("role", ""), "left", "F1", ink, 13),
+            (yr_cls, "left", "F1", muted, 17),
+            (fmt_rs(p.get("base_price", 0)), "right", "F1", ink, 11),
+            (fmt_rs(p["sold_price"]) if p.get("sold_price") else "-", "right", "F2" if p.get("sold_price") else "F1", ink, 11),
+            (team_status, "center", "F2", status_color, 13),
+        ]
+        cx = MARGIN
+        for (val, align, fnt, col, mc), (_, w, _) in zip(row_vals, cols):
+            tx = cx + 5 if align == "left" else (cx + w / 2 if align == "center" else cx + w - 5)
+            pdf.text(tx, pdf.y - 11.5, val, size=7.6, font=fnt, color=col, align=align, max_chars=mc)
+            cx += w
+        pdf.y -= 16.5
+
+    return pdf.finalize_bytes()

@@ -793,7 +793,9 @@ function renderPlayersTab(body, store, helpers) {
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-primary" id="btn-add-player">+ Add Player</button>
         <button class="btn btn-electric" id="btn-import-open">📥 Import CSV / Excel (.xlsx)</button>
-        <a href="/api/export/sample-csv" class="btn btn-ghost">⬇ Sample CSV Template</a>
+        <a href="/api/export/players/csv" class="btn btn-ghost">📊 Export Players CSV</a>
+        <a href="/api/export/players/pdf" class="btn btn-ghost">📄 Export Players PDF</a>
+        <a href="/api/export/sample-csv" class="btn btn-ghost">⬇ Sample CSV</a>
       </div>
       <span style="color:var(--text-muted);font-size:0.86rem">${players.length} total players in pool</span>
     </div>
@@ -1146,9 +1148,15 @@ function renderSettingsTab(body, store, helpers) {
 
         <div class="card" style="padding:20px">
           <h3 style="margin-top:0;font-family:var(--font-display);font-size:1.45rem;text-transform:uppercase">Exports &amp; Reset</h3>
+          <div style="font-size:0.74rem;font-weight:700;letter-spacing:.1em;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">Full Auction Report (Teams + Squads)</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <a href="/api/export/pdf" class="btn btn-primary btn-sm">📄 Full Report PDF</a>
+            <a href="/api/export/csv" class="btn btn-electric btn-sm">📊 Full Report CSV</a>
+          </div>
+          <div style="font-size:0.74rem;font-weight:700;letter-spacing:.1em;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px">All Players List Only</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">
-            <a href="/api/export/pdf" class="btn btn-primary btn-sm">📄 Download PDF Report</a>
-            <a href="/api/export/csv" class="btn btn-electric btn-sm">📊 Download CSV Report</a>
+            <a href="/api/export/players/pdf" class="btn btn-ghost btn-sm">📄 All Players PDF</a>
+            <a href="/api/export/players/csv" class="btn btn-ghost btn-sm">📊 All Players CSV</a>
           </div>
           <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-danger btn-sm" id="btn-reset-auction">Reset Auction Sales</button>
